@@ -22,6 +22,7 @@ const logger = pino({
 export const registerCommand = new Command('register')
   .description('画像を登録して分析します')
   .requiredOption('-i, --image <path>', '画像ファイルのパス')
+  .option('-a, --analyzer <type>', '使用する分析器 (mock, mobilenet)', 'mock')
   .action(async (options) => {
     try {
       const imagePath = options.image;
@@ -33,14 +34,30 @@ export const registerCommand = new Command('register')
       // ファイル情報取得
       const stats = fs.statSync(imagePath);
       const fileName = imagePath.split('/').pop() || 'unknown';
+      const analyzerType = options.analyzer;
 
       // API経由で画像分析
-      logger.info('画像を分析中...');
-      const apiClient = getApiClient({ useMock: true });
-      const response = await apiClient.analyzeImage({ imagePath });
+      logger.info(`画像を分析中... (analyzer: ${analyzerType})`);
 
-      if (!response.success || !response.data) {
-        throw new Error(response.error || '分析に失敗しました');
+      // 環境変数を一時的に設定
+      const originalAnalyzerType = process.env.ANALYZER_TYPE;
+      process.env.ANALYZER_TYPE = analyzerType;
+
+      let response;
+      try {
+        const apiClient = getApiClient({ useMock: true });
+        response = await apiClient.analyzeImage({ imagePath });
+
+        if (!response.success || !response.data) {
+          throw new Error(response.error || '分析に失敗しました');
+        }
+      } finally {
+        // 環境変数を元に戻す
+        if (originalAnalyzerType) {
+          process.env.ANALYZER_TYPE = originalAnalyzerType;
+        } else {
+          delete process.env.ANALYZER_TYPE;
+        }
       }
 
       // データベースに保存

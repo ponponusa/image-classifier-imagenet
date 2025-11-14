@@ -12,6 +12,7 @@
   let analyzing = false;
   let error = '';
   let uploadProgress = 0;
+  let selectedAnalyzer: 'mock' | 'mobilenet' = 'mock';
   let analysisResult: {
     id: number;
     predicted_class: string;
@@ -82,7 +83,7 @@
       const formData = new FormData();
       formData.append('image', selectedFile);
 
-      const response = await fetch('/api/upload', {
+      const response = await fetch(`/api/upload?analyzer=${selectedAnalyzer}`, {
         method: 'POST',
         body: formData,
       });
@@ -233,6 +234,27 @@
               </span>
             </div>
           {/if}
+
+          <!-- モデル選択 -->
+          <div class="analyzer-select">
+            <label for="analyzer">
+              <i class="fas fa-brain"></i>
+              分析モデル
+            </label>
+            <select id="analyzer" bind:value={selectedAnalyzer}>
+              <option value="mock">Mock（高速・開発用）</option>
+              <option value="mobilenet">MobileNet（高精度・本番用）</option>
+            </select>
+            <p class="analyzer-description">
+              {#if selectedAnalyzer === 'mock'}
+                <i class="fas fa-info-circle"></i>
+                決定論的なハッシュベース分類器（テスト用）
+              {:else}
+                <i class="fas fa-info-circle"></i>
+                TensorFlow.js MobileNet（ImageNet事前学習済み、1000クラス対応）
+              {/if}
+            </p>
+          </div>
         {/if}
       </div>
 
@@ -538,6 +560,63 @@
   .file-size {
     color: #666;
     font-size: 0.875rem;
+  }
+
+  .analyzer-select {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+  }
+
+  .analyzer-select label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .analyzer-select label i {
+    color: #1976d2;
+  }
+
+  .analyzer-select select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #d0d0d0;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    background: white;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .analyzer-select select:focus {
+    outline: none;
+    border-color: #1976d2;
+    box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.1);
+  }
+
+  .analyzer-description {
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: white;
+    border-left: 3px solid #1976d2;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    color: #555;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .analyzer-description i {
+    color: #1976d2;
+    font-size: 0.9rem;
   }
 
   .modal-footer {

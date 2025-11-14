@@ -9,10 +9,11 @@ import { getRepository } from '../../lib/repository';
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, url }) => {
   try {
     const formData = await request.formData();
     const image = formData.get('image') as File;
+    const analyzerType = url.searchParams.get('analyzer') || undefined;
 
     if (!image) {
       return new Response(JSON.stringify({ error: 'ファイルが指定されていません' }), {
@@ -39,7 +40,7 @@ export const POST: APIRoute = async ({ request }) => {
     await writeFile(fullPath, buffer);
 
     // 画像を分析（絶対パスを渡す）
-    const analysis = await analyzeImage(fullPath);
+    const analysis = await analyzeImage(fullPath, analyzerType);
 
     // データベースに保存
     const repository = await getRepository();

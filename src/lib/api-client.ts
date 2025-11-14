@@ -195,20 +195,39 @@ export function resetApiClient(): void {
  * 画像を分析するヘルパー関数
  *
  * @param {string} imagePath 画像パス
+ * @param {string} [analyzerType] 使用する分析器タイプ (mock, mobilenet)
  * @returns {Promise<{predicted_class: string; confidence: number}>} 分析結果
  */
 export async function analyzeImage(
-  imagePath: string
+  imagePath: string,
+  analyzerType?: string
 ): Promise<{ predicted_class: string; confidence: number }> {
-  const client = getApiClient();
-  const response = await client.analyzeImage({ imagePath });
-
-  if (!response.success || !response.data) {
-    throw new Error(response.error || '画像分析に失敗しました');
+  // analyzerTypeが指定された場合は環境変数を一時的に設定
+  const originalAnalyzerType = process.env.ANALYZER_TYPE;
+  if (analyzerType) {
+    process.env.ANALYZER_TYPE = analyzerType;
   }
 
-  return {
-    predicted_class: response.data.predictedClass,
-    confidence: response.data.confidence,
-  };
+  try {
+    const client = getApiClient();
+    const response = await client.analyzeImage({ imagePath });
+
+    if (!response.success || !response.data) {
+      throw new Error(response.error || '画像分析に失敗しました');
+    }
+
+    return {
+      predicted_class: response.data.predictedClass,
+      confidence: response.data.confidence,
+    };
+  } finally {
+    // 環境変数を元に戻す
+    if (analyzerType) {
+      if (originalAnalyzerType) {
+        process.env.ANALYZER_TYPE = originalAnalyzerType;
+      } else {
+        delete process.env.ANALYZER_TYPE;
+      }
+    }
+  }
 }

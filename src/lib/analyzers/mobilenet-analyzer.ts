@@ -28,6 +28,9 @@ export class MobileNetAnalyzer extends BaseAnalyzer {
     }
 
     try {
+      // TensorFlow.jsバックエンドを先にロード
+      await import('@tensorflow/tfjs-node');
+
       // MobileNetを動的にロード
       const mobilenet = await import('@tensorflow-models/mobilenet');
 
