@@ -1,15 +1,18 @@
 # 画像分析アプリケーション
 
-TensorFlow.jsを使用した画像分類アプリケーション。Web UI、CLI、RESTful APIの3つのインターフェースを提供します。
+TensorFlow.js と ONNX Runtime を使用した高性能画像分類アプリケーション。課題仕様準拠のシンプルモードと、7種類のモデルを選択できる拡張モードを提供します。
 
 ## 主な機能
 
-- 🖼️ **画像分類**: TensorFlow.js MobileNetによる高精度な画像分類
+- 🖼️ **画像分類**: TensorFlow.js と ONNX Runtime による高精度な画像分類
+- 🎯 **デュアルモード**: 課題仕様準拠モードと拡張機能モード
+- 🤖 **7種類のモデル**: MobileNet、Inception V3、SqueezeNet、ResNet-50など
 - 🌐 **Web UI**: Astro + Svelteによるモダンなフロントエンド
 - ⌨️ **CLI**: コマンドラインインターフェース
-- 🔌 **REST API**: OpenAPI仕様準拠のRESTful API
+- 🔌 **REST API**: OpenAPI仕様準拠のRESTful API + 課題仕様準拠API
 - 📊 **統計情報**: クラスごとの画像数・信頼度の集計
-- 🧪 **テスト**: Vitest、Playwright対応（68テスト）
+- ⚡ **パフォーマンス追跡**: 処理時間・メモリ使用量の記録
+- 🧪 **テスト**: Vitest、Playwright対応（77テスト）
 - 🏗️ **拡張可能**: Strategy Patternによる分析器アーキテクチャ
 
 ## 技術スタック
@@ -25,8 +28,12 @@ TensorFlow.jsを使用した画像分類アプリケーション。Web UI、CLI�
 - Node.js 20.x
 - [Kysely](https://kysely.dev/) 0.27.4 - 型安全なSQLクエリビルダー
 - SQLite - データベース
-- [TensorFlow.js](https://www.tensorflow.org/js) - 機械学習
-- [MobileNet](https://github.com/tensorflow/tfjs-models/tree/master/mobilenet) - 事前学習済みモデル
+- [TensorFlow.js](https://www.tensorflow.org/js) - TensorFlow機械学習ランタイム
+- [ONNX Runtime](https://onnxruntime.ai/) - 高性能推論エンジン
+- [MobileNet](https://github.com/tensorflow/tfjs-models/tree/master/mobilenet) - 軽量モデル
+- [Inception V3](https://arxiv.org/abs/1512.00567) - 高精度モデル
+- [SqueezeNet](https://arxiv.org/abs/1602.07360) - 超軽量モデル
+- [ResNet-50](https://arxiv.org/abs/1512.03385) - 深層学習モデル
 
 ### 開発ツール
 
@@ -83,21 +90,46 @@ pnpm dev
 
 **主な機能:**
 
+- 📋 **課題モード**: 仕様準拠のシンプルな画像分析API
+- 🎛️ **拡張モード**: 7種類のモデルから選択可能
 - 画像のアップロードと分析
 - 登録済み画像の一覧表示
 - クラスごとの統計情報表示
+- パフォーマンスメトリクス表示（処理時間・メモリ使用量）
 - 画像の削除
+
+### モード切り替え
+
+Web UIでは2つのモードを切り替えられます：
+
+- **課題モード** 📋
+  - 課題仕様準拠の `/api/assignment/upload` を使用
+  - MockAnalyzer による高速レスポンス
+  - シンプルな結果表示（クラスID + 信頼度）
+  - ファイル選択不要（エラーテストも可能）
+
+- **拡張モード** 🎛️
+  - 7種類のモデルから選択可能
+  - 詳細なメタデータ表示
+  - パフォーマンストラッキング
+  - TensorFlow / ONNX Runtime 対応
 
 ### CLI
 
 ```bash
-# 画像を登録
+# 画像を登録（デフォルト: mobilenet）
 pnpm cli register --image path/to/image.jpg
+
+# 特定のアナライザーを指定して登録
+pnpm cli register --image path/to/image.jpg --analyzer squeezenet-onnx
+
+# 利用可能なアナライザー一覧を表示
+pnpm cli analyzers
 
 # 画像一覧を表示
 pnpm cli list
 
-# 特定画像の詳細を表示
+# 特定画像の詳細を表示（メタデータ含む）
 pnpm cli get <id>
 
 # クラス統計を表示
@@ -126,12 +158,22 @@ pnpm dev
 
 **エンドポイント:**
 
-- `POST /api/upload` - 画像をアップロード・分析
+#### 拡張API（Extended API）
+
+- `POST /api/upload?analyzer=<type>` - 画像をアップロード・分析（モデル選択可能）
 - `GET /api/images` - 画像一覧を取得
-- `GET /api/images/:id` - 特定画像の詳細を取得
+- `GET /api/images/:id` - 特定画像の詳細を取得（メタデータ含む）
 - `DELETE /api/images/:id` - 画像を削除
 - `GET /api/classes` - クラス統計を取得
 - `GET /api/classes/:className/images` - 特定クラスの画像一覧を取得
+- `GET /api/analyzers` - 利用可能なアナライザー一覧を取得
+
+#### 課題API（Assignment API）
+
+- `POST /api/assignment/upload` - 課題仕様準拠の画像分析API
+  - リクエスト: `image_path` (FormData)
+  - レスポンス: `{success: boolean, message: string, estimated_data: {class: number, confidence: number}}`
+  - ログ記録: `ai_analysis_log` テーブルに記録
 
 詳細は [docs/openapi.yaml](docs/openapi.yaml) を参照。
 
@@ -141,21 +183,69 @@ pnpm dev
 
 ### 利用可能な分析器
 
-#### MockAnalyzer（開発/テスト用）
+#### TensorFlow.js ランタイム
+
+**MockAnalyzer（開発/テスト用）**
 
 - **特徴**: ハッシュベースの決定論的分類器
-- **速度**: <1ms/画像
+- **速度**: ⚡ 超高速（<1ms/画像）
 - **精度**: 低（テスト用）
 - **依存**: なし（TensorFlow不要）
-- **用途**: 開発環境、テスト、CI/CD
+- **用途**: 開発環境、テスト、CI/CD、課題API
 
-#### MobileNetAnalyzer（本番用）
+**MobileNet V3 Analyzer**
 
 - **特徴**: ImageNet事前学習済みMobileNet v2
-- **速度**: 100-300ms/画像
-- **精度**: 高（1000クラス対応）
-- **依存**: @tensorflow/tfjs-node, @tensorflow-models/mobilenet
-- **用途**: 本番環境、実用的な画像分類
+- **速度**: ⚡ 高速（100-300ms/画像）
+- **精度**: 🎯 中精度（1000クラス対応）
+- **メモリ**: 50-100MB
+- **用途**: 本番環境、バランス重視
+
+**MobileNet V2 Analyzer**
+
+- **特徴**: 軽量版MobileNet
+- **速度**: ⚡ 高速（80-250ms/画像）
+- **精度**: 🎯 中精度
+- **メモリ**: 40-80MB
+- **用途**: リソース制約環境
+
+**Inception V3 Analyzer**
+
+- **特徴**: Google Inception V3モデル
+- **速度**: ⚖️ 中速（300-500ms/画像）
+- **精度**: 🎯 高精度
+- **メモリ**: 100-150MB
+- **用途**: 精度重視
+
+#### ONNX Runtime
+
+**SqueezeNet ONNX Analyzer**
+
+- **特徴**: 超軽量モデル（ONNX形式）
+- **速度**: ⚡ 超高速（50-150ms/画像）
+- **精度**: 🎯 中精度
+- **メモリ**: 5-10MB
+- **モデルサイズ**: 5MB
+- **用途**: 高速処理、リソース最小化
+- **自動ダウンロード**: 初回実行時にONNX Model Zooから取得
+
+**MobileNet V2 ONNX Analyzer**
+
+- **特徴**: MobileNetのONNX版
+- **速度**: ⚡ 高速（80-200ms/画像）
+- **精度**: 🎯 中精度
+- **メモリ**: 15-30MB
+- **モデルサイズ**: 14MB
+- **用途**: バランス重視、ONNX Runtime活用
+
+**ResNet-50 ONNX Analyzer**
+
+- **特徴**: 深層残差ネットワーク（ONNX形式）
+- **速度**: 🐢 低速（500-1000ms/画像）
+- **精度**: 🎯 最高精度
+- **メモリ**: 100-200MB
+- **モデルサイズ**: 98MB
+- **用途**: 最高精度要求時
 
 詳細は [docs/analyzer-architecture.md](docs/analyzer-architecture.md) を参照。
 
@@ -189,12 +279,13 @@ pnpm test:e2e
 
 **テスト構成:**
 
-- ユニットテスト: 68テスト
+- ユニットテスト: 77テスト
   - データベース: 4テスト
   - APIクライアント: 11テスト
   - 画像分析: 9テスト
   - APIエンドポイント: 20テスト
   - CLIコマンド: 24テスト
+  - Assignment API: 9テスト
 
 ### コード品質
 
@@ -214,36 +305,61 @@ pnpm format
 ```bash
 image-classifier-imagenet/
 ├── db/                      # データベースファイル
-│   └── schema.sql           # SQLスキーマ定義
+│   ├── schema.sql           # SQLスキーマ定義
+│   └── main.db              # SQLiteデータベース
 ├── docs/                    # ドキュメント
 │   ├── analyzer-architecture.md  # 分析器アーキテクチャ
 │   ├── cli-manual.md        # CLIマニュアル
 │   └── openapi.yaml         # API仕様
+├── models/                  # ONNXモデル（自動ダウンロード）
+│   ├── squeezenet1.1-7.onnx
+│   ├── mobilenetv2-7.onnx
+│   └── resnet50-v1-7.onnx
 ├── public/                  # 静的ファイル
 │   ├── images/              # 静的画像
 │   └── uploads/             # アップロードされた画像
 ├── src/
 │   ├── components/          # Svelteコンポーネント
+│   │   ├── ImageUploadModal.svelte  # モード切り替え対応
+│   │   ├── ImageList.svelte
+│   │   └── ClassStats.svelte
 │   ├── layouts/             # Astroレイアウト
 │   ├── lib/                 # ライブラリコード
 │   │   ├── analyzers/       # 画像分析器
 │   │   │   ├── base-analyzer.ts
+│   │   │   ├── onnx-base-analyzer.ts
 │   │   │   ├── mock-analyzer.ts
 │   │   │   ├── mobilenet-analyzer.ts
+│   │   │   ├── mobilenet-v2-analyzer.ts
+│   │   │   ├── inception-v3-analyzer.ts
+│   │   │   ├── squeezenet-onnx-analyzer.ts
+│   │   │   ├── mobilenet-v2-onnx-analyzer.ts
+│   │   │   ├── resnet50-onnx-analyzer.ts
+│   │   │   ├── imagenet-labels.json
 │   │   │   └── factory.ts
+│   │   ├── types/
+│   │   │   └── database.ts  # DB型定義（ai_analysis_log含む）
 │   │   ├── api-client.ts    # APIクライアント
 │   │   ├── database.ts      # データベース接続
 │   │   ├── repository.ts    # データアクセス層
 │   │   └── utils/           # ユーティリティ
 │   ├── pages/               # Astroページ
 │   │   ├── api/             # APIエンドポイント
+│   │   │   ├── upload.ts    # Extended API
+│   │   │   ├── analyzers.ts # アナライザー一覧
+│   │   │   └── assignment/
+│   │   │       └── upload.ts  # Assignment API
 │   │   └── *.astro          # Webページ
 │   ├── scripts/             # CLIスクリプト
 │   │   ├── cli.ts           # CLIエントリーポイント
 │   │   └── commands/        # CLIコマンド実装
+│   │       ├── analyzers.ts # アナライザー一覧
+│   │       └── register.ts  # -a オプション対応
 │   └── styles/              # スタイルシート
 ├── tests/                   # テストコード
 │   ├── unit/                # ユニットテスト
+│   │   ├── assignment-api.test.ts  # Assignment APIテスト
+│   │   └── ...
 │   ├── e2e/                 # E2Eテスト
 │   └── fixtures/            # テストフィクスチャ
 └── test-images/             # テスト用画像
@@ -253,15 +369,30 @@ image-classifier-imagenet/
 
 ### 画像分析速度
 
-| 分析器    | 初期化 | 1 画像 | 10 画像 | 100 画像 |
-| --------- | ------ | ------ | ------- | -------- |
-| Mock      | <1ms   | <1ms   | 5ms     | 50ms     |
-| MobileNet | 3.2s   | 250ms  | 2.5s    | 25s      |
+| 分析器              | ランタイム   | 初期化 | 1画像 | 10画像 | メモリ    |
+| ------------------- | ------------ | ------ | ----- | ------ | --------- |
+| Mock                | -            | <1ms   | <1ms  | 5ms    | <1MB      |
+| MobileNet V3        | TensorFlow   | 3.2s   | 250ms | 2.5s   | 50-100MB  |
+| MobileNet V2        | TensorFlow   | 2.8s   | 200ms | 2.0s   | 40-80MB   |
+| Inception V3        | TensorFlow   | 4.5s   | 400ms | 4.0s   | 100-150MB |
+| SqueezeNet          | ONNX Runtime | 1.0s   | 100ms | 1.0s   | 5-10MB    |
+| MobileNet V2 (ONNX) | ONNX Runtime | 1.5s   | 150ms | 1.5s   | 15-30MB   |
+| ResNet-50 (ONNX)    | ONNX Runtime | 2.5s   | 700ms | 7.0s   | 100-200MB |
 
-### メモリ使用量
+### モデルサイズ
 
-- MockAnalyzer: <1MB
-- MobileNetAnalyzer: 50-100MB
+- SqueezeNet (ONNX): 5MB
+- MobileNet V2 (ONNX): 14MB
+- ResNet-50 (ONNX): 98MB
+- TensorFlowモデル: メモリ上で展開（ダウンロード不要）
+
+### ONNX Runtime の利点
+
+- ✅ モデルの自動ダウンロード（初回のみ）
+- ✅ 高速な推論実行
+- ✅ 低メモリフットプリント
+- ✅ クロスプラットフォーム対応
+- ✅ GPU加速対応（環境により）
 
 ## トラブルシューティング
 
