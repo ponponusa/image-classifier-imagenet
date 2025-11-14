@@ -46,12 +46,27 @@ export interface ClassStatisticsView {
 }
 
 /**
+ * AI分析ログテーブルの型定義（課題仕様）
+ */
+export interface AiAnalysisLogTable {
+  id: ColumnType<number, never, never>;
+  image_path: string | null;
+  success: number;
+  message: string | null;
+  class: number | null;
+  confidence: number | null;
+  request_timestamp: string | null;
+  response_timestamp: string | null;
+}
+
+/**
  * データベース全体の型定義
  */
 export interface Database {
   image_analysis: ImageAnalysisTable;
   analysis_metadata: AnalysisMetadataTable;
   class_statistics: ClassStatisticsView;
+  ai_analysis_log: AiAnalysisLogTable;
 }
 
 /**

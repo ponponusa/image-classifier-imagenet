@@ -6,6 +6,8 @@
 
   const dispatch = createEventDispatcher();
 
+  type Mode = 'assignment' | 'extended';
+  let mode: Mode = 'assignment';
   let selectedFile: File | null = null;
   let dragActive = false;
   let uploading = false;
@@ -115,10 +117,20 @@
       const formData = new FormData();
       formData.append('image', selectedFile);
 
-      const response = await fetch(`/api/upload?analyzer=${selectedAnalyzer}`, {
-        method: 'POST',
-        body: formData,
-      });
+      let response;
+      if (mode === 'assignment') {
+        // Assignment API: image_pathとしてアップロード
+        response = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData,
+        });
+      } else {
+        // Extended API: analyzerパラメータ付き
+        response = await fetch(`/api/upload?analyzer=${selectedAnalyzer}`, {
+          method: 'POST',
+          body: formData,
+        });
+      }
 
       clearInterval(progressInterval);
       uploadProgress = 100;
@@ -133,22 +145,50 @@
 
       const data = await response.json();
 
-      // 分析結果を取得
-      const imageResponse = await fetch(`/api/images/${data.id}`);
-      if (!imageResponse.ok) {
-        throw new Error('画像情報の取得に失敗しました');
+      if (mode === 'assignment') {
+        // Assignment API経由で再度分析リクエスト
+        const assignmentFormData = new FormData();
+        assignmentFormData.append('image_path', data.image_path || data.file_name);
+
+        const assignmentResponse = await fetch('/api/assignment/upload', {
+          method: 'POST',
+          body: assignmentFormData,
+        });
+
+        if (!assignmentResponse.ok) {
+          throw new Error('画像分析に失敗しました');
+        }
+
+        const assignmentData = await assignmentResponse.json();
+
+        if (!assignmentData.success) {
+          throw new Error(assignmentData.message);
+        }
+
+        // Assignment結果を表示形式に変換
+        analysisResult = {
+          id: data.id,
+          predicted_class: `class_${assignmentData.estimated_data.class}`,
+          confidence: assignmentData.estimated_data.confidence,
+        };
+      } else {
+        // Extended API: 画像情報を取得
+        const imageResponse = await fetch(`/api/images/${data.id}`);
+        if (!imageResponse.ok) {
+          throw new Error('画像情報の取得に失敗しました');
+        }
+
+        const imageData = await imageResponse.json();
+
+        // 結果を表示
+        analysisResult = {
+          id: imageData.id,
+          predicted_class: imageData.predicted_class,
+          confidence: imageData.confidence,
+          analyzer: data.analyzer,
+          performance: data.performance,
+        };
       }
-
-      const imageData = await imageResponse.json();
-
-      // 結果を表示
-      analysisResult = {
-        id: imageData.id,
-        predicted_class: imageData.predicted_class,
-        confidence: imageData.confidence,
-        analyzer: data.analyzer,
-        performance: data.performance,
-      };
 
       // ストアを更新して他のコンポーネントに通知
       imageUpdateStore.notifyAdded();
@@ -187,6 +227,28 @@
         <h3>画像を登録</h3>
         <button class="close-btn" on:click={close} disabled={uploading || analyzing} title="閉じる">
           <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <!-- モード選択タブ -->
+      <div class="mode-tabs">
+        <button
+          class="tab"
+          class:active={mode === 'assignment'}
+          on:click={() => (mode = 'assignment')}
+          disabled={uploading || analyzing}
+        >
+          <i class="fas fa-clipboard-check"></i>
+          課題モード
+        </button>
+        <button
+          class="tab"
+          class:active={mode === 'extended'}
+          on:click={() => (mode = 'extended')}
+          disabled={uploading || analyzing}
+        >
+          <i class="fas fa-sliders-h"></i>
+          拡張モード
         </button>
       </div>
 
@@ -295,61 +357,71 @@
             </div>
           {/if}
 
-          <!-- モデル選択 -->
-          <div class="analyzer-select">
-            <label for="analyzer">
-              <i class="fas fa-brain"></i>
-              分析モデル
-            </label>
-            <select id="analyzer" bind:value={selectedAnalyzer}>
+          <!-- モード説明 -->
+          {#if mode === 'assignment'}
+            <div class="mode-description">
+              <i class="fas fa-info-circle"></i>
+              <p>課題モードでは、MobileNetモデルを使用して画像を分析します。</p>
+            </div>
+          {/if}
+
+          <!-- モデル選択（拡張モードのみ） -->
+          {#if mode === 'extended'}
+            <div class="analyzer-select">
+              <label for="analyzer">
+                <i class="fas fa-brain"></i>
+                分析モデル
+              </label>
+              <select id="analyzer" bind:value={selectedAnalyzer}>
+                {#if analyzers.length > 0}
+                  <optgroup label="TensorFlow">
+                    {#each analyzers.filter((a) => a.runtime === 'tensorflow') as analyzer}
+                      <option value={analyzer.type}>
+                        {analyzer.name} - {analyzer.performance === 'fast'
+                          ? '⚡高速'
+                          : analyzer.performance === 'medium'
+                            ? '⚖️中速'
+                            : '🐢低速'} / {analyzer.accuracy === 'high'
+                          ? '🎯高精度'
+                          : analyzer.accuracy === 'medium'
+                            ? '🎯中精度'
+                            : '🎯低精度'}
+                      </option>
+                    {/each}
+                  </optgroup>
+                  <optgroup label="ONNX Runtime">
+                    {#each analyzers.filter((a) => a.runtime === 'onnx') as analyzer}
+                      <option value={analyzer.type}>
+                        {analyzer.name} - {analyzer.performance === 'fast'
+                          ? '⚡高速'
+                          : analyzer.performance === 'medium'
+                            ? '⚖️中速'
+                            : '🐢低速'} / {analyzer.accuracy === 'high'
+                          ? '🎯高精度'
+                          : analyzer.accuracy === 'medium'
+                            ? '🎯中精度'
+                            : '🎯低精度'}
+                      </option>
+                    {/each}
+                  </optgroup>
+                {:else}
+                  <option value="mobilenet">MobileNet V3（読み込み中...）</option>
+                {/if}
+              </select>
               {#if analyzers.length > 0}
-                <optgroup label="TensorFlow">
-                  {#each analyzers.filter((a) => a.runtime === 'tensorflow') as analyzer}
-                    <option value={analyzer.type}>
-                      {analyzer.name} - {analyzer.performance === 'fast'
-                        ? '⚡高速'
-                        : analyzer.performance === 'medium'
-                          ? '⚖️中速'
-                          : '🐢低速'} / {analyzer.accuracy === 'high'
-                        ? '🎯高精度'
-                        : analyzer.accuracy === 'medium'
-                          ? '🎯中精度'
-                          : '🎯低精度'}
-                    </option>
-                  {/each}
-                </optgroup>
-                <optgroup label="ONNX Runtime">
-                  {#each analyzers.filter((a) => a.runtime === 'onnx') as analyzer}
-                    <option value={analyzer.type}>
-                      {analyzer.name} - {analyzer.performance === 'fast'
-                        ? '⚡高速'
-                        : analyzer.performance === 'medium'
-                          ? '⚖️中速'
-                          : '🐢低速'} / {analyzer.accuracy === 'high'
-                        ? '🎯高精度'
-                        : analyzer.accuracy === 'medium'
-                          ? '🎯中精度'
-                          : '🎯低精度'}
-                    </option>
-                  {/each}
-                </optgroup>
-              {:else}
-                <option value="mobilenet">MobileNet V3（読み込み中...）</option>
+                {@const currentAnalyzer = analyzers.find((a) => a.type === selectedAnalyzer)}
+                {#if currentAnalyzer}
+                  <p class="analyzer-description">
+                    <i class="fas fa-info-circle"></i>
+                    <strong
+                      >{currentAnalyzer.runtime === 'tensorflow' ? 'TensorFlow' : 'ONNX'}:</strong
+                    >
+                    {currentAnalyzer.description}
+                  </p>
+                {/if}
               {/if}
-            </select>
-            {#if analyzers.length > 0}
-              {@const currentAnalyzer = analyzers.find((a) => a.type === selectedAnalyzer)}
-              {#if currentAnalyzer}
-                <p class="analyzer-description">
-                  <i class="fas fa-info-circle"></i>
-                  <strong
-                    >{currentAnalyzer.runtime === 'tensorflow' ? 'TensorFlow' : 'ONNX'}:</strong
-                  >
-                  {currentAnalyzer.description}
-                </p>
-              {/if}
-            {/if}
-          </div>
+            </div>
+          {/if}
         {/if}
       </div>
 
@@ -435,6 +507,75 @@
   .close-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  /* モード選択タブ */
+  .mode-tabs {
+    display: flex;
+    border-bottom: 1px solid #e0e0e0;
+    background: #f5f5f5;
+  }
+
+  .mode-tabs .tab {
+    flex: 1;
+    padding: 1rem;
+    border: none;
+    background: transparent;
+    color: #666;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-bottom: 3px solid transparent;
+  }
+
+  .mode-tabs .tab:hover:not(:disabled):not(.active) {
+    background: #eeeeee;
+    color: #333;
+  }
+
+  .mode-tabs .tab.active {
+    background: white;
+    color: #1976d2;
+    border-bottom-color: #1976d2;
+  }
+
+  .mode-tabs .tab:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .mode-tabs .tab i {
+    font-size: 1rem;
+  }
+
+  /* モード説明 */
+  .mode-description {
+    background: #e3f2fd;
+    border: 1px solid #90caf9;
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    margin: 1rem 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .mode-description i {
+    color: #1976d2;
+    font-size: 1rem;
+    margin-top: 0.125rem;
+  }
+
+  .mode-description p {
+    margin: 0;
+    color: #01579b;
+    font-size: 0.9rem;
+    line-height: 1.5;
   }
 
   .modal-body {

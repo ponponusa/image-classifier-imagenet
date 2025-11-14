@@ -37,6 +37,23 @@ CREATE INDEX IF NOT EXISTS idx_metadata_analysis_id ON analysis_metadata(image_a
 CREATE INDEX IF NOT EXISTS idx_metadata_runtime ON analysis_metadata(runtime);
 CREATE INDEX IF NOT EXISTS idx_metadata_model_name ON analysis_metadata(model_name);
 
+-- AI分析ログテーブル（課題仕様）
+CREATE TABLE IF NOT EXISTS ai_analysis_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  image_path TEXT,
+  success INTEGER NOT NULL CHECK(success IN (0, 1)),
+  message TEXT,
+  class INTEGER,
+  confidence REAL CHECK(confidence IS NULL OR (confidence >= 0 AND confidence <= 1)),
+  request_timestamp TEXT,
+  response_timestamp TEXT
+);
+
+-- AI分析ログインデックス
+CREATE INDEX IF NOT EXISTS idx_ai_log_image_path ON ai_analysis_log(image_path);
+CREATE INDEX IF NOT EXISTS idx_ai_log_success ON ai_analysis_log(success);
+CREATE INDEX IF NOT EXISTS idx_ai_log_request_timestamp ON ai_analysis_log(request_timestamp);
+
 -- クラス統計ビュー（集計用）
 CREATE VIEW IF NOT EXISTS class_statistics AS
 SELECT 
