@@ -154,7 +154,7 @@
                 分析日時 {sortBy === 'analyzed_at' ? (order === 'asc' ? '↑' : '↓') : ''}
               </button>
             </th>
-            <th>アクション</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -170,9 +170,14 @@
                   {(image.confidence * 100).toFixed(2)}%
                 </span>
               </td>
-              <td>{new Date(image.analyzed_at).toLocaleString('ja-JP')}</td>
+              <td class="analyzed-at">
+                {new Date(image.analyzed_at).toLocaleDateString('ja-JP')}<br />
+                {new Date(image.analyzed_at).toLocaleTimeString('ja-JP')}
+              </td>
               <td>
-                <a href={`/images/${image.id}`} class="btn btn-small">詳細</a>
+                <a href={`/images/${image.id}`} class="icon-btn" title="詳細を見る">
+                  <i class="fas fa-eye"></i>
+                </a>
               </td>
             </tr>
           {/each}
@@ -260,7 +265,7 @@
   /* Thumbnail Grid Styles */
   .thumbnail-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 1rem;
     padding: 1rem 0;
   }
@@ -286,7 +291,7 @@
 
   .thumbnail-image {
     width: 100%;
-    height: 80px;
+    height: 124px;
     overflow: hidden;
     background: #f5f5f5;
   }
@@ -377,6 +382,7 @@
     font-weight: 600;
     color: #333;
     border-bottom: 2px solid #e0e0e0;
+    white-space: nowrap;
   }
 
   td {
@@ -393,6 +399,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .analyzed-at {
+    font-size: 0.95em;
   }
 
   .badge {
@@ -456,10 +466,24 @@
     cursor: not-allowed;
   }
 
-  .btn-small {
-    padding: 0.25rem 0.75rem;
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background-color: white;
+    color: #666;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
     font-size: 0.875rem;
+    transition: all 0.2s;
     text-decoration: none;
-    display: inline-block;
+  }
+
+  .icon-btn:hover {
+    background-color: #f5f5f5;
+    color: #1976d2;
   }
 </style>

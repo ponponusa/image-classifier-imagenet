@@ -1,4 +1,6 @@
 <script lang="ts">
+  export let showBackButton: boolean = false;
+
   function handleReload() {
     window.location.reload();
   }
@@ -7,11 +9,20 @@
     const event = new CustomEvent('open-upload-modal');
     window.dispatchEvent(event);
   }
+
+  function handleBack() {
+    window.location.href = '/';
+  }
 </script>
 
 <nav class="header">
   <div class="header-container">
     <div class="header-left">
+      {#if showBackButton}
+        <button class="back-btn" on:click={handleBack} title="ホームに戻る">
+          <i class="fas fa-arrow-left"></i>
+        </button>
+      {/if}
       <a href="/" class="logo-link">
         <img src="/images/logo.png" alt="Logo" class="logo" />
         <span class="title">Assignment</span>
@@ -54,6 +65,27 @@
   .header-left {
     display: flex;
     align-items: center;
+    gap: 0.75rem;
+  }
+
+  .back-btn {
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    color: #666;
+    font-size: 1.125rem;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .back-btn:hover {
+    background: #f5f5f5;
+    color: #1976d2;
   }
 
   .logo-link {

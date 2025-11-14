@@ -15,10 +15,6 @@ const { className } = Astro.params;
   <Header client:load />
   <main>
     <div class="container">
-      <div class="back-link">
-        <a href="/">← ホームに戻る</a>
-      </div>
-
       <div class="content-card">
         <ClassImageList className={className} client:load />
       </div>
@@ -38,24 +34,10 @@ const { className } = Astro.params;
     margin: 0 auto;
   }
 
-  .back-link {
-    margin-bottom: 1.5rem;
-  }
-
-  .back-link a {
-    color: white;
-    text-decoration: none;
-    font-size: 1rem;
-    transition: opacity 0.2s;
-  }
-
-  .back-link a:hover {
-    opacity: 0.8;
-  }
-
   .content-card {
     background: white;
     padding: 2rem;
+    padding-top: 1.6rem;
     border-radius: 12px;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   }

@@ -291,13 +291,13 @@
   .modal-header h3 {
     margin: 0;
     color: #333;
-    font-size: 1.25rem;
+    font-size: 1.4em;
   }
 
   .close-btn {
     background: none;
     border: none;
-    font-size: 1.5rem;
+    font-size: 1.125rem;
     color: #666;
     cursor: pointer;
     padding: 0;
@@ -424,7 +424,7 @@
 
   .result-header h4 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.125rem;
   }
 
   .result-body {
@@ -552,7 +552,7 @@
     padding: 0.75rem 1.5rem;
     border: none;
     border-radius: 6px;
-    font-size: 1rem;
+    font-size: 0.875rem;
     cursor: pointer;
     transition: all 0.2s;
   }

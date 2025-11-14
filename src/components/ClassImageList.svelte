@@ -6,10 +6,12 @@
   interface ImageData {
     id: number;
     file_name: string;
+    file_size: number | null;
     image_path: string;
     predicted_class: string;
     confidence: number;
     analyzed_at: string;
+    created_at: string;
   }
 
   let images: ImageData[] = [];
@@ -43,7 +45,12 @@
 
 <div class="class-images">
   <div class="header">
-    <h2>クラス「{className}」の画像</h2>
+    <div class="header-left">
+      <button class="back-btn" on:click={() => (window.location.href = '/')} title="ホームに戻る">
+        <i class="fas fa-arrow-left"></i>
+      </button>
+      <h2>クラス「{className}」の画像</h2>
+    </div>
     <div class="header-controls">
       <div class="view-toggle">
         <button
@@ -102,7 +109,9 @@
             <th>ファイル名</th>
             <th>信頼度</th>
             <th>分析日時</th>
-            <th>アクション</th>
+            <th>登録日時</th>
+            <th>ファイルサイズ</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -115,9 +124,21 @@
                   {(image.confidence * 100).toFixed(2)}%
                 </span>
               </td>
-              <td>{new Date(image.analyzed_at).toLocaleString('ja-JP')}</td>
+              <td class="analyzed-at">
+                {new Date(image.analyzed_at).toLocaleDateString('ja-JP')}<br />
+                {new Date(image.analyzed_at).toLocaleTimeString('ja-JP')}
+              </td>
+              <td class="analyzed-at">
+                {new Date(image.created_at).toLocaleDateString('ja-JP')}<br />
+                {new Date(image.created_at).toLocaleTimeString('ja-JP')}
+              </td>
               <td>
-                <a href={`/images/${image.id}`} class="btn btn-small">詳細</a>
+                {image.file_size ? `${(image.file_size / 1024).toFixed(2)} KB` : 'N/A'}
+              </td>
+              <td>
+                <a href={`/images/${image.id}`} class="icon-btn" title="詳細を見る">
+                  <i class="fas fa-eye"></i>
+                </a>
               </td>
             </tr>
           {/each}
@@ -139,6 +160,33 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 1.5rem;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .back-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    color: #666;
+    font-size: 1rem;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .back-btn:hover {
+    background: #f5f5f5;
+    color: #1976d2;
   }
 
   h2 {
@@ -189,7 +237,7 @@
   /* Thumbnail Grid Styles */
   .thumbnail-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 1rem;
     padding: 1rem 0;
   }
@@ -215,7 +263,7 @@
 
   .thumbnail-image {
     width: 100%;
-    height: 80px;
+    height: 124px;
     overflow: hidden;
     background: #f5f5f5;
   }
@@ -245,11 +293,12 @@
   }
 
   .badge {
+    display: inline-block;
     padding: 0.25rem 0.75rem;
-    background-color: #1976d2;
-    color: white;
+    background-color: #e3f2fd;
+    color: #1976d2;
     border-radius: 12px;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 500;
   }
 
@@ -304,6 +353,7 @@
     font-weight: 600;
     color: #333;
     border-bottom: 2px solid #e0e0e0;
+    white-space: nowrap;
   }
 
   td {
@@ -322,29 +372,33 @@
     white-space: nowrap;
   }
 
+  .analyzed-at {
+    font-size: 0.95em;
+  }
+
   .confidence {
     font-weight: 600;
     color: #2e7d32;
   }
 
-  .btn {
-    padding: 0.5rem 1rem;
-    background-color: #1976d2;
-    color: white;
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background-color: white;
+    color: #666;
     border: none;
     border-radius: 4px;
     cursor: pointer;
     font-size: 0.875rem;
+    transition: all 0.2s;
     text-decoration: none;
-    display: inline-block;
-    transition: background-color 0.2s;
   }
 
-  .btn:hover {
-    background-color: #1565c0;
-  }
-
-  .btn-small {
-    padding: 0.25rem 0.75rem;
+  .icon-btn:hover {
+    background-color: #f5f5f5;
+    color: #1976d2;
   }
 </style>
