@@ -1,0 +1,84 @@
+openapi: 3.0.0
+info:
+  title: Image Analysis API
+  description: AI画像分析APIの仕様書
+  version: 1.0.0
+servers:
+  - url: https://api.example.com/v1
+    description: 本番環境
+  - url: http://localhost:3000/v1
+    description: 開発環境
+
+paths:
+  /analyze:
+    post:
+      summary: 画像を分析
+      description: 画像ファイルのパスを受け取り、AIで分析してクラスを返却する
+      operationId: analyzeImage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - imagePath
+              properties:
+                imagePath:
+                  type: string
+                  description: 分析する画像ファイルのパス
+                  example: /path/to/image.jpg
+      responses:
+        '200':
+          description: 分析成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      predictedClass:
+                        type: string
+                        description: 予測されたクラス名
+                        example: cat
+                      confidence:
+                        type: number
+                        format: float
+                        description: 信頼度（0.0〜1.0）
+                        example: 0.95
+                      analyzedAt:
+                        type: string
+                        format: date-time
+                        description: 分析日時
+                        example: '2025-11-14T12:00:00Z'
+        '400':
+          description: リクエストエラー
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: Invalid image path
+        '500':
+          description: サーバーエラー
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: Internal server error
