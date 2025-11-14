@@ -2,6 +2,11 @@
 
 TensorFlow.js と ONNX Runtime を使用した高性能画像分類アプリケーション。課題仕様準拠のシンプルモードと、7種類のモデルを選択できる拡張モードを提供します。
 
+## このリポジトリについて
+
+> これは、[会社名削除]の技術課題「画像分析アプリケーションの開発」に対する解答コードです。
+> 本リポジトリでは、指定された要件を満たすために、以下の技術スタックとアーキテクチャを採用しています。
+
 ## 主な機能
 
 - 🖼️ **画像分類**: TensorFlow.js と ONNX Runtime による高精度な画像分類
@@ -68,7 +73,7 @@ pnpm db:init
 
 ```bash
 # 使用する画像分析器を指定（デフォルト: 開発環境=mock、本番環境=mobilenet）
-export ANALYZER_TYPE=mobilenet  # または mock
+export ANALYZER_TYPE=mobilenet  # 詳細は docs/analyzer-architecture.md を参照
 
 # データベースパス（デフォルト: db/analysis.db）
 export DATABASE_PATH=db/analysis.db
