@@ -9,11 +9,21 @@ import { MockAnalyzer } from './mock-analyzer.js';
 import { MobileNetAnalyzer } from './mobilenet-analyzer.js';
 import { MobileNetV2Analyzer } from './mobilenet-v2-analyzer.js';
 import { InceptionV3Analyzer } from './inception-v3-analyzer.js';
+import { SqueezeNetOnnxAnalyzer } from './squeezenet-onnx-analyzer.js';
+import { MobileNetV2OnnxAnalyzer } from './mobilenet-v2-onnx-analyzer.js';
+import { ResNet50OnnxAnalyzer } from './resnet50-onnx-analyzer.js';
 
 /**
  * 利用可能な分析器タイプ
  */
-export type AnalyzerType = 'mock' | 'mobilenet' | 'mobilenet-v2' | 'inception-v3';
+export type AnalyzerType =
+  | 'mock'
+  | 'mobilenet'
+  | 'mobilenet-v2'
+  | 'inception-v3'
+  | 'squeezenet-onnx'
+  | 'mobilenet-v2-onnx'
+  | 'resnet50-onnx';
 
 /**
  * 分析器レジストリ
@@ -23,6 +33,9 @@ const analyzerRegistry: Record<AnalyzerType, new () => BaseAnalyzer> = {
   mobilenet: MobileNetAnalyzer,
   'mobilenet-v2': MobileNetV2Analyzer,
   'inception-v3': InceptionV3Analyzer,
+  'squeezenet-onnx': SqueezeNetOnnxAnalyzer,
+  'mobilenet-v2-onnx': MobileNetV2OnnxAnalyzer,
+  'resnet50-onnx': ResNet50OnnxAnalyzer,
 };
 
 /**
@@ -164,6 +177,27 @@ export function getAnalyzerInfo(type: AnalyzerType): {
       accuracy: 'high' as const,
       runtime: 'tensorflow' as const,
     },
+    'squeezenet-onnx': {
+      name: 'SqueezeNet (ONNX)',
+      description: 'ONNX Model Zoo事前学習済みSqueezeNet 1.1',
+      performance: 'fast' as const,
+      accuracy: 'medium' as const,
+      runtime: 'onnx' as const,
+    },
+    'mobilenet-v2-onnx': {
+      name: 'MobileNet V2 (ONNX)',
+      description: 'ONNX Model Zoo事前学習済みMobileNet V2',
+      performance: 'fast' as const,
+      accuracy: 'high' as const,
+      runtime: 'onnx' as const,
+    },
+    'resnet50-onnx': {
+      name: 'ResNet-50 (ONNX)',
+      description: 'ONNX Model Zoo事前学習済みResNet-50',
+      performance: 'medium' as const,
+      accuracy: 'high' as const,
+      runtime: 'onnx' as const,
+    },
   };
 
   return info[type];
@@ -176,6 +210,14 @@ export function getAnalyzerInfo(type: AnalyzerType): {
  * @returns {AnalyzerType[]} アナライザータイプの配列
  */
 export function getAnalyzersByRuntime(runtime: 'tensorflow' | 'onnx'): AnalyzerType[] {
-  const allTypes: AnalyzerType[] = ['mock', 'mobilenet', 'mobilenet-v2', 'inception-v3'];
+  const allTypes: AnalyzerType[] = [
+    'mock',
+    'mobilenet',
+    'mobilenet-v2',
+    'inception-v3',
+    'squeezenet-onnx',
+    'mobilenet-v2-onnx',
+    'resnet50-onnx',
+  ];
   return allTypes.filter((type) => getAnalyzerInfo(type).runtime === runtime);
 }
