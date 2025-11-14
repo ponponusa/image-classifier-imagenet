@@ -1,33 +1,51 @@
 openapi: 3.0.0
 info:
   title: Image Analysis API
-  description: AI画像分析APIの仕様書
-  version: 1.0.0
+  description: AI画像分析API仕様書 - 7種類のアナライザー（TensorFlow.js + ONNX Runtime）による画像分類
+  version: 2.0.0
 servers:
-  - url: https://api.example.com/v1
+  - url: http://localhost:4321/api
+    description: 開発環境（Astro）
+  - url: https://api.example.com/api
     description: 本番環境
-  - url: http://localhost:3000/v1
-    description: 開発環境
 
 paths:
-  /analyze:
+  /upload:
     post:
-      summary: 画像を分析
-      description: 画像ファイルのパスを受け取り、AIで分析してクラスを返却する
-      operationId: analyzeImage
+      summary: 画像をアップロードして分析（拡張モード）
+      description: |
+        画像ファイルをアップロードし、指定したアナライザーで分析します。
+        7種類のアナライザー（TensorFlow.js 4種 + ONNX Runtime 3種）から選択可能。
+        分析結果はimage_analysisテーブルとanalysis_metadataテーブルに保存されます。
+      operationId: uploadImage
+      tags:
+        - Extended Mode
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
               type: object
               required:
-                - imagePath
+                - file
               properties:
-                imagePath:
+                file:
                   type: string
-                  description: 分析する画像ファイルのパス
-                  example: /path/to/image.jpg
+                  format: binary
+                  description: アップロードする画像ファイル（JPG, PNG）
+                analyzer:
+                  type: string
+                  description: 使用するアナライザー名（省略時 mobilenet）
+                  enum:
+                    - mock
+                    - mobilenet
+                    - mobilenet-v2
+                    - inception-v3
+                    - squeezenet
+                    - mobilenet-v2-onnx
+                    - resnet50
+                  default: mobilenet
+                  example: squeezenet
       responses:
         '200':
           description: 分析成功
@@ -36,49 +54,446 @@ paths:
               schema:
                 type: object
                 properties:
+                  id:
+                    type: integer
+                    description: 画像ID
+                    example: 42
+                  file_name:
+                    type: string
+                    description: ファイル名
+                    example: cat.jpg
+                  image_path:
+                    type: string
+                    description: 画像ファイルのパス
+                    example: /uploads/cat-1234567890.jpg
+                  predicted_class:
+                    type: string
+                    description: 予測されたクラス名
+                    example: tabby cat
+                  confidence:
+                    type: number
+                    format: float
+                    description: 信頼度（0.0〜1.0）
+                    example: 0.8523
+                  analyzed_at:
+                    type: string
+                    format: date-time
+                    description: 分析日時（ISO 8601形式）
+                    example: '2025-11-15T10:30:00.000Z'
+                  top_predictions:
+                    type: array
+                    description: 上位5件の予測結果
+                    items:
+                      type: object
+                      properties:
+                        className:
+                          type: string
+                          example: tabby cat
+                        probability:
+                          type: number
+                          format: float
+                          example: 0.8523
+                  metadata:
+                    type: object
+                    description: 分析メタデータ
+                    properties:
+                      runtime:
+                        type: string
+                        description: ランタイム種別
+                        enum: [tensorflow, onnx]
+                        example: onnx
+                      model:
+                        type: string
+                        description: 使用したモデル名
+                        example: squeezenet
+                      processing_time:
+                        type: integer
+                        description: 処理時間（ミリ秒）
+                        example: 95
+                      memory_usage:
+                        type: integer
+                        description: メモリ使用量（MB）
+                        example: 10
+        '400':
+          description: リクエストエラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                noFile:
+                  summary: ファイルなし
+                  value:
+                    error: No file uploaded
+                invalidAnalyzer:
+                  summary: 無効なアナライザー
+                  value:
+                    error: Invalid analyzer type
+        '500':
+          description: サーバーエラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /assignment/upload:
+    post:
+      summary: 画像をアップロードして分析（課題モード）
+      description: |
+        課題仕様に準拠したAPIエンドポイント。
+        MockAnalyzerを使用し、ai_analysis_logテーブルにリクエスト/レスポンスを記録します。
+        ファイルのアップロードは任意（省略時はMockAnalyzerのみで動作）。
+      operationId: assignmentUpload
+      tags:
+        - Assignment Mode
+      requestBody:
+        required: false
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image_path:
+                  type: string
+                  format: binary
+                  description: アップロードする画像ファイル（任意）
+      responses:
+        '200':
+          description: 分析成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - estimated_data
+                properties:
                   success:
                     type: boolean
                     example: true
-                  data:
+                  message:
+                    type: string
+                    example: success
+                  estimated_data:
                     type: object
+                    required:
+                      - class
+                      - confidence
                     properties:
-                      predictedClass:
-                        type: string
-                        description: 予測されたクラス名
-                        example: cat
+                      class:
+                        type: integer
+                        description: ImageNetクラスインデックス（0-999）
+                        example: 281
                       confidence:
                         type: number
-                        format: float
-                        description: 信頼度（0.0〜1.0）
-                        example: 0.95
-                      analyzedAt:
-                        type: string
-                        format: date-time
-                        description: 分析日時
-                        example: '2025-11-14T12:00:00Z'
+                        format: decimal
+                        description: 信頼度（小数点以下4桁）
+                        example: 0.8523
         '400':
           description: リクエストエラー
           content:
             application/json:
               schema:
                 type: object
+                required:
+                  - success
+                  - message
+                  - estimated_data
                 properties:
                   success:
                     type: boolean
                     example: false
-                  error:
+                  message:
                     type: string
-                    example: Invalid image path
+                    example: 'Error:E50012'
+                  estimated_data:
+                    type: object
+                    example: {}
+
+  /images:
+    get:
+      summary: 画像一覧を取得
+      description: データベースに登録されている画像の一覧を取得します（メタデータ含む）
+      operationId: getImages
+      tags:
+        - Extended Mode
+      parameters:
+        - name: limit
+          in: query
+          description: 取得件数
+          schema:
+            type: integer
+            default: 10
+            example: 20
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ImageWithMetadata'
         '500':
           description: サーバーエラー
           content:
             application/json:
               schema:
+                $ref: '#/components/schemas/Error'
+
+  /images/{id}:
+    get:
+      summary: 画像詳細を取得
+      description: 指定したIDの画像詳細情報とメタデータを取得します
+      operationId: getImageById
+      tags:
+        - Extended Mode
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 画像ID
+          schema:
+            type: integer
+            example: 42
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageWithMetadata'
+        '404':
+          description: 画像が見つからない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: サーバーエラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: 画像を削除
+      description: 指定したIDの画像を削除します（CASCADE DELETEでメタデータも自動削除）
+      operationId: deleteImage
+      tags:
+        - Extended Mode
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 画像ID
+          schema:
+            type: integer
+            example: 42
+      responses:
+        '200':
+          description: 削除成功
+          content:
+            application/json:
+              schema:
                 type: object
                 properties:
-                  success:
-                    type: boolean
-                    example: false
-                  error:
+                  message:
                     type: string
-                    example: Internal server error
+                    example: Image deleted successfully
+        '404':
+          description: 画像が見つからない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: サーバーエラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /classes:
+    get:
+      summary: クラス一覧を取得
+      description: 分析結果に含まれるクラス名の一覧を取得します
+      operationId: getClasses
+      tags:
+        - Extended Mode
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    class_name:
+                      type: string
+                      example: tabby cat
+                    count:
+                      type: integer
+                      example: 5
+        '500':
+          description: サーバーエラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /classes/{className}/images:
+    get:
+      summary: クラス別の画像一覧を取得
+      description: 指定したクラス名に分類された画像の一覧を取得します
+      operationId: getImagesByClass
+      tags:
+        - Extended Mode
+      parameters:
+        - name: className
+          in: path
+          required: true
+          description: クラス名
+          schema:
+            type: string
+            example: tabby cat
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ImageWithMetadata'
+        '500':
+          description: サーバーエラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /analyzers:
+    get:
+      summary: 利用可能なアナライザー一覧を取得
+      description: 利用可能な7種類のアナライザーの情報を取得します
+      operationId: getAnalyzers
+      tags:
+        - Extended Mode
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AnalyzerInfo'
+        '500':
+          description: サーバーエラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    ImageWithMetadata:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 42
+        file_name:
+          type: string
+          example: cat.jpg
+        image_path:
+          type: string
+          example: /uploads/cat-1234567890.jpg
+        predicted_class:
+          type: string
+          example: tabby cat
+        confidence:
+          type: number
+          format: float
+          example: 0.8523
+        analyzed_at:
+          type: string
+          format: date-time
+          example: '2025-11-15T10:30:00.000Z'
+        top_predictions:
+          type: array
+          items:
+            type: object
+            properties:
+              className:
+                type: string
+                example: tabby cat
+              probability:
+                type: number
+                format: float
+                example: 0.8523
+        metadata:
+          type: object
+          nullable: true
+          properties:
+            runtime:
+              type: string
+              enum: [tensorflow, onnx]
+              example: onnx
+            model:
+              type: string
+              example: squeezenet
+            processing_time:
+              type: integer
+              description: 処理時間（ミリ秒）
+              example: 95
+            memory_usage:
+              type: integer
+              description: メモリ使用量（MB）
+              example: 10
+
+    AnalyzerInfo:
+      type: object
+      properties:
+        id:
+          type: string
+          example: squeezenet
+        name:
+          type: string
+          example: SqueezeNet
+        runtime:
+          type: string
+          enum: [tensorflow, onnx]
+          example: onnx
+        description:
+          type: string
+          example: ONNX Runtime - 高速・軽量
+        processingTime:
+          type: string
+          example: ~100ms
+        memoryUsage:
+          type: string
+          example: ~10MB
+        modelSize:
+          type: string
+          example: 5MB
+          nullable: true
+        recommended:
+          type: boolean
+          example: false
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Error message
+
+tags:
+  - name: Extended Mode
+    description: 拡張モードAPI - 7種類のアナライザー選択、メタデータ記録
+  - name: Assignment Mode
+    description: 課題モードAPI - MockAnalyzer使用、ai_analysis_log記録

@@ -245,7 +245,7 @@ Assignment APIは**MockAnalyzer**を使用します：
 
 `request_timestamp`と`response_timestamp`はISO 8601形式で記録されます：
 
-```
+```sql
 2025-11-15T03:24:49.545Z
 ```
 
