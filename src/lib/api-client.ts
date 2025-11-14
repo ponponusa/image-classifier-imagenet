@@ -5,8 +5,6 @@
  */
 
 import axios, { type AxiosInstance } from 'axios';
-import { getImageAnalyzer } from './image-analyzer.js';
-import type { AnalysisResult } from './image-analyzer.js';
 
 /**
  * API リクエスト
@@ -118,17 +116,42 @@ export class ApiClient {
    */
   private async mockAnalyzeImage(request: AnalyzeImageRequest): Promise<AnalyzeImageResponse> {
     try {
-      const analyzer = getImageAnalyzer();
-      await analyzer.initialize();
+      // 画像の存在確認
+      const { validateImagePath } = await import('./utils/image-preprocessor.js');
+      await validateImagePath(request.imagePath);
 
-      const result: AnalysisResult = await analyzer.analyze(request.imagePath);
+      // TensorFlow.jsの不安定さを回避し、シンプルなモック実装を使用
+      // 実際のプロダクション環境では実APIを使用することを想定
+      const mockClasses = [
+        'cat',
+        'dog',
+        'bird',
+        'fish',
+        'horse',
+        'car',
+        'airplane',
+        'ship',
+        'truck',
+        'bicycle',
+      ];
+
+      // ファイル名のハッシュ値を使って決定的にクラスを選択
+      const fileName = request.imagePath.split('/').pop() || 'unknown';
+      const hash = fileName.split('').reduce((acc, char) => {
+        return char.charCodeAt(0) + ((acc << 5) - acc);
+      }, 0);
+      const classIndex = Math.abs(hash) % mockClasses.length;
+      const predictedClass = mockClasses[classIndex];
+
+      // 信頼度もハッシュベースで生成（0.7〜0.95の範囲）
+      const confidence = 0.7 + (Math.abs(hash % 100) / 100) * 0.25;
 
       return {
         success: true,
         data: {
-          predictedClass: result.predictedClass,
-          confidence: result.confidence,
-          analyzedAt: result.analyzedAt,
+          predictedClass,
+          confidence: Math.round(confidence * 100) / 100,
+          analyzedAt: new Date().toISOString(),
         },
       };
     } catch (error) {

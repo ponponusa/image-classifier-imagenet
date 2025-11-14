@@ -202,3 +202,34 @@ export class ImageAnalysisRepository {
     await this.db.deleteFrom('image_analysis').execute();
   }
 }
+
+/**
+ * グローバルなリポジトリインスタンス
+ */
+let globalRepository: ImageAnalysisRepository | null = null;
+
+/**
+ * グローバルなリポジトリインスタンスを取得
+ *
+ * @description シングルトンパターンでリポジトリを管理
+ * @param {Kysely<Database>} db データベースインスタンス（省略時はデフォルトDB）
+ * @returns {ImageAnalysisRepository} リポジトリインスタンス
+ */
+export async function getRepository(db?: Kysely<Database>): Promise<ImageAnalysisRepository> {
+  if (!globalRepository) {
+    // dbが指定されていない場合はデフォルトのDBを取得
+    const { getDatabase } = await import('./database.js');
+    const database = db || getDatabase();
+    globalRepository = new ImageAnalysisRepository(database);
+  }
+  return globalRepository;
+}
+
+/**
+ * グローバルなリポジトリインスタンスをリセット
+ *
+ * @returns {void}
+ */
+export function resetRepository(): void {
+  globalRepository = null;
+}

@@ -3,12 +3,16 @@
   "name": "image-classifier-imagenet",
   "type": "module",
   "version": "0.0.1",
+  "bin": {
+    "image-classifier-cli": "./src/scripts/cli.ts"
+  },
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
     "astro": "astro",
+    "cli": "tsx src/scripts/cli.ts",
     "db:init": "tsx src/scripts/init-db.ts",
     "test": "vitest",
     "test:ui": "vitest --ui",
