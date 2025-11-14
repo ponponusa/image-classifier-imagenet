@@ -13,7 +13,10 @@ import type { Database } from '@/lib/types/database';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const TEST_DB_PATH = resolve(__dirname, '../../db/main.db');
+const TEST_DB_PATH = resolve(__dirname, '../../db/test-database.db');
+
+// テスト用のデータベースパスを環境変数に設定
+process.env.DATABASE_PATH = TEST_DB_PATH;
 
 describe('Database and Repository', () => {
   let repository: ImageAnalysisRepository;
@@ -31,6 +34,10 @@ describe('Database and Repository', () => {
 
   afterEach(async () => {
     await db.destroy();
+    // テストDB削除
+    if (existsSync(TEST_DB_PATH)) {
+      unlinkSync(TEST_DB_PATH);
+    }
   });
 
   it('should insert and retrieve image analysis', async () => {

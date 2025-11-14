@@ -15,9 +15,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 /**
- * データベースファイルのパス
+ * データベースファイルのパス（テスト時は環境変数で上書き可能）
  */
-const DB_PATH = resolve(__dirname, '../../db/main.db');
+const DB_PATH = process.env.DATABASE_PATH || resolve(__dirname, '../../db/main.db');
 
 /**
  * スキーマファイルのパス

@@ -4,9 +4,17 @@
  * @description 画像の読み込み、リサイズ、正規化などの前処理を行う
  */
 
-import sharp from 'sharp';
-import * as tf from '@tensorflow/tfjs-node';
 import { statSync } from 'node:fs';
+
+// テスト環境では遅延ロードでパフォーマンスを改善
+const loadSharp = async () => {
+  const sharp = await import('sharp');
+  return sharp.default;
+};
+
+const loadTensorFlow = async () => {
+  return await import('@tensorflow/tfjs-node');
+};
 
 /**
  * 画像の前処理オプション
@@ -35,6 +43,7 @@ export interface ImageInfo {
  * @returns {Promise<ImageInfo>} 画像情報
  */
 export async function getImageInfo(imagePath: string): Promise<ImageInfo> {
+  const sharp = await loadSharp();
   const stats = statSync(imagePath);
   const metadata = await sharp(imagePath).metadata();
 
@@ -54,12 +63,14 @@ export async function getImageInfo(imagePath: string): Promise<ImageInfo> {
  *
  * @param {string} imagePath 画像ファイルのパス
  * @param {ImagePreprocessOptions} options 前処理オプション
- * @returns {Promise<tf.Tensor3D>} 画像テンソル
+ * @returns {Promise<unknown>} 画像テンソル
  */
 export async function loadImage(
   imagePath: string,
   options: ImagePreprocessOptions = {}
-): Promise<tf.Tensor3D> {
+): Promise<unknown> {
+  const sharp = await loadSharp();
+  const tf = await loadTensorFlow();
   const { width = 224, height = 224, normalize = true } = options;
 
   // Sharp で画像をリサイズして RGB Buffer に変換
@@ -89,11 +100,12 @@ export async function loadImage(
 /**
  * バッチ用に画像テンソルを拡張
  *
- * @param {tf.Tensor3D} tensor 画像テンソル
- * @returns {tf.Tensor4D} バッチ次元を追加したテンソル
+ * @param {unknown} tensor 画像テンソル
+ * @returns {unknown} バッチ次元を追加したテンソル
  */
-export function expandBatchDim(tensor: tf.Tensor3D): tf.Tensor4D {
-  return tensor.expandDims(0) as tf.Tensor4D;
+export function expandBatchDim(tensor: unknown): unknown {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (tensor as any).expandDims(0);
 }
 
 /**

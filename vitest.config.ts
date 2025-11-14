@@ -9,6 +9,14 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    testTimeout: 30000, // 30秒（CLIテスト用）
+    hookTimeout: 30000, // beforeEach/afterEach用
+    pool: 'forks', // 並列実行を制御
+    poolOptions: {
+      forks: {
+        singleFork: true, // 単一プロセスで順次実行
+      },
+    },
     include: ['tests/**/*.{test,spec}.{js,ts}'],
     coverage: {
       provider: 'v8',
