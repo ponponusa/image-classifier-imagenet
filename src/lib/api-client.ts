@@ -82,13 +82,17 @@ export class ApiClient {
    * 画像を分析
    *
    * @param {AnalyzeImageRequest} request リクエスト
+   * @param {string} [analyzerType] 使用する分析器タイプ
    * @returns {Promise<AnalyzeImageResponse>} レスポンス
    * @throws {ApiClientError} API通信エラー
    */
-  async analyzeImage(request: AnalyzeImageRequest): Promise<AnalyzeImageResponse> {
+  async analyzeImage(
+    request: AnalyzeImageRequest,
+    analyzerType?: string
+  ): Promise<AnalyzeImageResponse> {
     // モックモードの場合はローカルで分析
     if (this.useMock) {
-      return this.mockAnalyzeImage(request);
+      return this.mockAnalyzeImage(request, analyzerType);
     }
 
     try {
@@ -111,22 +115,41 @@ export class ApiClient {
    * モック分析（ローカルで画像分析を実行）
    *
    * @param {AnalyzeImageRequest} request リクエスト
+   * @param {string} [analyzerType] 使用する分析器タイプ
    * @returns {Promise<AnalyzeImageResponse>} レスポンス
    * @private
    */
-  private async mockAnalyzeImage(request: AnalyzeImageRequest): Promise<AnalyzeImageResponse> {
+  private async mockAnalyzeImage(
+    request: AnalyzeImageRequest,
+    analyzerType?: string
+  ): Promise<AnalyzeImageResponse> {
+    type AnalyzerType =
+      | 'mock'
+      | 'mobilenet'
+      | 'mobilenet-v2'
+      | 'inception-v3'
+      | 'squeezenet-onnx'
+      | 'mobilenet-v2-onnx'
+      | 'resnet50-onnx';
+
     try {
       // 新しいanalyzerアーキテクチャを使用
-      const { getCachedAnalyzer } = await import('./analyzers/factory.js');
-      const analyzer = getCachedAnalyzer();
+      const { getAnalyzer } = await import('./analyzers/factory.js');
+
+      // analyzerTypeが指定されていればそれを使用、なければ環境変数またはデフォルト
+      const selectedType = (analyzerType ||
+        process.env.ANALYZER_TYPE ||
+        'mobilenet') as AnalyzerType;
+      const analyzer = getAnalyzer(selectedType);
 
       // 初期化
-      if (!analyzer.isInitialized()) {
-        await analyzer.initialize();
-      }
+      await analyzer.initialize();
 
       // 分析実行
       const result = await analyzer.analyze(request.imagePath);
+
+      // クリーンアップ
+      await analyzer.cleanup();
 
       return {
         success: true,
@@ -195,39 +218,22 @@ export function resetApiClient(): void {
  * 画像を分析するヘルパー関数
  *
  * @param {string} imagePath 画像パス
- * @param {string} [analyzerType] 使用する分析器タイプ (mock, mobilenet)
+ * @param {string} [analyzerType] 使用する分析器タイプ (mock, mobilenet, squeezenet-onnx, etc.)
  * @returns {Promise<{predicted_class: string; confidence: number}>} 分析結果
  */
 export async function analyzeImage(
   imagePath: string,
   analyzerType?: string
 ): Promise<{ predicted_class: string; confidence: number }> {
-  // analyzerTypeが指定された場合は環境変数を一時的に設定
-  const originalAnalyzerType = process.env.ANALYZER_TYPE;
-  if (analyzerType) {
-    process.env.ANALYZER_TYPE = analyzerType;
+  const client = getApiClient();
+  const response = await client.analyzeImage({ imagePath }, analyzerType);
+
+  if (!response.success || !response.data) {
+    throw new Error(response.error || '画像分析に失敗しました');
   }
 
-  try {
-    const client = getApiClient();
-    const response = await client.analyzeImage({ imagePath });
-
-    if (!response.success || !response.data) {
-      throw new Error(response.error || '画像分析に失敗しました');
-    }
-
-    return {
-      predicted_class: response.data.predictedClass,
-      confidence: response.data.confidence,
-    };
-  } finally {
-    // 環境変数を元に戻す
-    if (analyzerType) {
-      if (originalAnalyzerType) {
-        process.env.ANALYZER_TYPE = originalAnalyzerType;
-      } else {
-        delete process.env.ANALYZER_TYPE;
-      }
-    }
-  }
+  return {
+    predicted_class: response.data.predictedClass,
+    confidence: response.data.confidence,
+  };
 }

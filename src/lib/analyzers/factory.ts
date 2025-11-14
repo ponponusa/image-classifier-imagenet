@@ -221,3 +221,24 @@ export function getAnalyzersByRuntime(runtime: 'tensorflow' | 'onnx'): AnalyzerT
   ];
   return allTypes.filter((type) => getAnalyzerInfo(type).runtime === runtime);
 }
+
+/**
+ * すべてのアナライザーの情報を取得
+ *
+ * @returns {Array} すべてのアナライザーの情報
+ */
+export function getAllAnalyzers() {
+  const allTypes: AnalyzerType[] = [
+    'mock',
+    'mobilenet',
+    'mobilenet-v2',
+    'inception-v3',
+    'squeezenet-onnx',
+    'mobilenet-v2-onnx',
+    'resnet50-onnx',
+  ];
+  return allTypes.map((type) => ({
+    type,
+    ...getAnalyzerInfo(type),
+  }));
+}

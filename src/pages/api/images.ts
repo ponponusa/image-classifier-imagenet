@@ -12,14 +12,29 @@ export const GET: APIRoute = async ({ request }) => {
     const offset = parseInt(url.searchParams.get('offset') || '0');
     const sortBy = (url.searchParams.get('sortBy') || 'id') as 'id' | 'analyzed_at' | 'confidence';
     const order = (url.searchParams.get('order') || 'desc') as 'asc' | 'desc';
+    const includeMetadata = url.searchParams.get('metadata') === 'true';
 
     const repository = await getRepository();
     const images = await repository.list({ limit, offset, sortBy, order });
     const total = await repository.count();
 
+    // メタデータも含める場合
+    let imagesWithMetadata = images;
+    if (includeMetadata) {
+      imagesWithMetadata = await Promise.all(
+        images.map(async (image) => {
+          const metadata = await repository.findMetadataByImageAnalysisId(image.id);
+          return {
+            ...image,
+            metadata: metadata || null,
+          };
+        })
+      );
+    }
+
     return new Response(
       JSON.stringify({
-        images,
+        images: imagesWithMetadata,
         total,
         limit,
         offset,

@@ -43,12 +43,21 @@ export const GET: APIRoute = async ({ params }) => {
       );
     }
 
-    return new Response(JSON.stringify(image), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
+    // メタデータも取得
+    const metadata = await repository.findMetadataByImageAnalysisId(id);
+
+    return new Response(
+      JSON.stringify({
+        ...image,
+        metadata: metadata || null,
+      }),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }
+    );
   } catch (error) {
     return new Response(
       JSON.stringify({
