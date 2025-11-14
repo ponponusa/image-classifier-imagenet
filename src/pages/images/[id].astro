@@ -3,6 +3,7 @@
  * 画像詳細ページ
  */
 import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.svelte';
 import ImageDeleteModal from '../../components/ImageDeleteModal.svelte';
 
 export const prerender = false;
@@ -11,6 +12,7 @@ const { id } = Astro.params;
 ---
 
 <Layout title={`画像詳細 - ${id}`}>
+  <Header client:load />
   <main>
     <div class="container">
       <div class="back-link">
@@ -122,7 +124,7 @@ const { id } = Astro.params;
 <style>
   main {
     padding: 2rem 1rem;
-    min-height: 100vh;
+    min-height: calc(100vh - 60px);
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   }
 

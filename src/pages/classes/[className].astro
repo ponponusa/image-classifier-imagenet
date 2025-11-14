@@ -3,6 +3,7 @@
  * クラス別画像一覧ページ
  */
 import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.svelte';
 import ClassImageList from '../../components/ClassImageList.svelte';
 
 export const prerender = false;
@@ -11,6 +12,7 @@ const { className } = Astro.params;
 ---
 
 <Layout title={`クラス: ${className}`}>
+  <Header client:load />
   <main>
     <div class="container">
       <div class="back-link">
@@ -27,7 +29,7 @@ const { className } = Astro.params;
 <style>
   main {
     padding: 2rem 1rem;
-    min-height: 100vh;
+    min-height: calc(100vh - 60px);
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   }
 
