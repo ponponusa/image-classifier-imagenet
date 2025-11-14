@@ -5,6 +5,19 @@
  */
 
 /**
+ * ランタイムタイプ
+ */
+export type RuntimeType = 'tensorflow' | 'onnx';
+
+/**
+ * パフォーマンスメトリクス
+ */
+export interface PerformanceMetrics {
+  processingTimeMs: number;
+  memoryUsageMb?: number;
+}
+
+/**
  * 画像分析結果
  */
 export interface AnalysisResult {
@@ -15,6 +28,7 @@ export interface AnalysisResult {
     confidence: number;
   }>;
   metadata?: Record<string, unknown>;
+  performance?: PerformanceMetrics;
 }
 
 /**
@@ -80,4 +94,20 @@ export abstract class BaseAnalyzer {
    * @returns {string} 分析器の名前
    */
   abstract getName(): string;
+
+  /**
+   * ランタイムタイプを取得
+   *
+   * @returns {RuntimeType} ランタイムタイプ
+   */
+  abstract getRuntime(): RuntimeType;
+
+  /**
+   * モデルバージョンを取得
+   *
+   * @returns {string | undefined} モデルバージョン
+   */
+  getModelVersion(): string | undefined {
+    return undefined;
+  }
 }

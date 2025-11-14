@@ -7,7 +7,12 @@
 // Node.js v25対応: util.isNullOrUndefinedのpolyfillを適用
 import '../utils/tensorflow-polyfill.js';
 
-import { BaseAnalyzer, type AnalysisResult, type AnalyzerConfig } from './base-analyzer.js';
+import {
+  BaseAnalyzer,
+  type AnalysisResult,
+  type AnalyzerConfig,
+  type RuntimeType,
+} from './base-analyzer.js';
 import { validateImagePath, isSupportedImageFormat } from '../utils/image-preprocessor.js';
 
 /**
@@ -1083,6 +1088,10 @@ export class MobileNetAnalyzer extends BaseAnalyzer {
       throw new Error(`サポートされていない画像形式です: ${imagePath}`);
     }
 
+    // パフォーマンス計測開始
+    const startTime = Date.now();
+    const startMemory = process.memoryUsage().heapUsed / 1024 / 1024; // MB
+
     try {
       // TensorFlow.jsをインポート
       const tf = await import('@tensorflow/tfjs-node');
@@ -1157,6 +1166,12 @@ export class MobileNetAnalyzer extends BaseAnalyzer {
         confidence: Math.round(topProbs[i] * 100) / 100,
       }));
 
+      // パフォーマンス計測終了
+      const endTime = Date.now();
+      const endMemory = process.memoryUsage().heapUsed / 1024 / 1024; // MB
+      const processingTimeMs = endTime - startTime;
+      const memoryUsageMb = Math.max(0, endMemory - startMemory);
+
       return {
         predictedClass: topPredictions[0].class,
         confidence: topPredictions[0].confidence,
@@ -1165,6 +1180,10 @@ export class MobileNetAnalyzer extends BaseAnalyzer {
           analyzer: 'mobilenet_v3',
           version: 3,
           size: 'small_100_224',
+        },
+        performance: {
+          processingTimeMs,
+          memoryUsageMb,
         },
       };
     } catch (error) {
@@ -1195,5 +1214,23 @@ export class MobileNetAnalyzer extends BaseAnalyzer {
    */
   getName(): string {
     return 'MobileNetAnalyzer';
+  }
+
+  /**
+   * ランタイムタイプを取得
+   *
+   * @returns {RuntimeType} ランタイムタイプ
+   */
+  getRuntime(): RuntimeType {
+    return 'tensorflow';
+  }
+
+  /**
+   * モデルバージョンを取得
+   *
+   * @returns {string} モデルバージョン
+   */
+  getModelVersion(): string {
+    return '3.0';
   }
 }

@@ -133,6 +133,7 @@ export function getAnalyzerInfo(type: AnalyzerType): {
   description: string;
   performance: 'fast' | 'medium' | 'slow';
   accuracy: 'low' | 'medium' | 'high';
+  runtime: 'tensorflow' | 'onnx';
 } {
   const info = {
     mock: {
@@ -140,26 +141,41 @@ export function getAnalyzerInfo(type: AnalyzerType): {
       description: 'ハッシュベースの決定論的分類器（テスト用）',
       performance: 'fast' as const,
       accuracy: 'low' as const,
+      runtime: 'tensorflow' as const,
     },
     mobilenet: {
       name: 'MobileNet V3',
       description: 'TensorFlow Hub事前学習済みMobileNet V3 Small',
       performance: 'fast' as const,
       accuracy: 'high' as const,
+      runtime: 'tensorflow' as const,
     },
     'mobilenet-v2': {
       name: 'MobileNet V2',
       description: 'TensorFlow Hub事前学習済みMobileNet V2',
       performance: 'medium' as const,
       accuracy: 'high' as const,
+      runtime: 'tensorflow' as const,
     },
     'inception-v3': {
       name: 'Inception V3',
       description: 'TensorFlow Hub事前学習済みInception V3',
       performance: 'slow' as const,
       accuracy: 'high' as const,
+      runtime: 'tensorflow' as const,
     },
   };
 
   return info[type];
+}
+
+/**
+ * 指定したランタイムで利用可能なアナライザーの一覧を取得
+ *
+ * @param {string} runtime ランタイムタイプ
+ * @returns {AnalyzerType[]} アナライザータイプの配列
+ */
+export function getAnalyzersByRuntime(runtime: 'tensorflow' | 'onnx'): AnalyzerType[] {
+  const allTypes: AnalyzerType[] = ['mock', 'mobilenet', 'mobilenet-v2', 'inception-v3'];
+  return allTypes.filter((type) => getAnalyzerInfo(type).runtime === runtime);
 }

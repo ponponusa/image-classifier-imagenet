@@ -8,7 +8,9 @@ import type { Kysely, Selectable } from 'kysely';
 import type {
   Database,
   NewImageAnalysis,
+  NewAnalysisMetadata,
   ImageAnalysisTable,
+  AnalysisMetadataTable,
   ClassStatisticsView,
 } from './types/database.js';
 
@@ -200,6 +202,58 @@ export class ImageAnalysisRepository {
    */
   async deleteAll(): Promise<void> {
     await this.db.deleteFrom('image_analysis').execute();
+  }
+
+  /**
+   * 分析メタデータを挿入
+   *
+   * @param {NewAnalysisMetadata} data 挿入するメタデータ
+   * @returns {Promise<number>} 挿入されたレコードのID
+   */
+  async insertMetadata(data: NewAnalysisMetadata): Promise<number> {
+    const result = await this.db
+      .insertInto('analysis_metadata')
+      .values(data)
+      .executeTakeFirstOrThrow();
+
+    return Number(result.insertId);
+  }
+
+  /**
+   * 画像分析IDに紐づくメタデータを取得
+   *
+   * @param {number} imageAnalysisId 画像分析ID
+   * @returns {Promise<Selectable<AnalysisMetadataTable> | undefined>} メタデータ
+   */
+  async findMetadataByImageAnalysisId(
+    imageAnalysisId: number
+  ): Promise<Selectable<AnalysisMetadataTable> | undefined> {
+    return await this.db
+      .selectFrom('analysis_metadata')
+      .selectAll()
+      .where('image_analysis_id', '=', imageAnalysisId)
+      .executeTakeFirst();
+  }
+
+  /**
+   * 画像分析結果とメタデータを結合して取得
+   *
+   * @param {number} id 画像分析ID
+   * @returns {Promise<{image: Selectable<ImageAnalysisTable>, metadata: Selectable<AnalysisMetadataTable>} | undefined>}
+   */
+  async findByIdWithMetadata(
+    id: number
+  ): Promise<
+    | { image: Selectable<ImageAnalysisTable>; metadata: Selectable<AnalysisMetadataTable> }
+    | undefined
+  > {
+    const image = await this.findById(id);
+    if (!image) return undefined;
+
+    const metadata = await this.findMetadataByImageAnalysisId(id);
+    if (!metadata) return undefined;
+
+    return { image, metadata };
   }
 }
 

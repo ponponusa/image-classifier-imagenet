@@ -21,6 +21,20 @@ export interface ImageAnalysisTable {
 }
 
 /**
+ * 分析メタデータテーブルの型定義
+ */
+export interface AnalysisMetadataTable {
+  id: ColumnType<number, never, never>;
+  image_analysis_id: number;
+  runtime: 'tensorflow' | 'onnx';
+  model_name: string;
+  model_version: string | null;
+  processing_time_ms: number;
+  memory_usage_mb: number | null;
+  created_at: ColumnType<string, string | undefined, never>;
+}
+
+/**
  * クラス統計ビューの型定義
  */
 export interface ClassStatisticsView {
@@ -36,6 +50,7 @@ export interface ClassStatisticsView {
  */
 export interface Database {
   image_analysis: ImageAnalysisTable;
+  analysis_metadata: AnalysisMetadataTable;
   class_statistics: ClassStatisticsView;
 }
 
@@ -44,6 +59,13 @@ export interface Database {
  */
 export type NewImageAnalysis = Omit<ImageAnalysisTable, 'id' | 'analyzed_at' | 'created_at'> & {
   analyzed_at?: string;
+  created_at?: string;
+};
+
+/**
+ * 新規分析メタデータレコード挿入用の型
+ */
+export type NewAnalysisMetadata = Omit<AnalysisMetadataTable, 'id' | 'created_at'> & {
   created_at?: string;
 };
 

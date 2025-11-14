@@ -6,7 +6,12 @@
  */
 
 import { existsSync, statSync } from 'node:fs';
-import { BaseAnalyzer, type AnalysisResult, type AnalyzerConfig } from './base-analyzer.js';
+import {
+  BaseAnalyzer,
+  type AnalysisResult,
+  type AnalyzerConfig,
+  type RuntimeType,
+} from './base-analyzer.js';
 
 /**
  * モッククラスラベル
@@ -48,6 +53,10 @@ export class MockAnalyzer extends BaseAnalyzer {
    * @returns {Promise<AnalysisResult>} 分析結果
    */
   async analyze(imagePath: string): Promise<AnalysisResult> {
+    // パフォーマンス計測開始
+    const startTime = Date.now();
+    const startMemory = process.memoryUsage().heapUsed / 1024 / 1024; // MB
+
     // 画像の存在確認
     if (!existsSync(imagePath)) {
       throw new Error(`画像ファイルが見つかりません: ${imagePath}`);
@@ -71,6 +80,12 @@ export class MockAnalyzer extends BaseAnalyzer {
     // topK個の予測を生成
     const topPredictions = this.generateTopPredictions(hash, predictedClass, confidence);
 
+    // パフォーマンス計測終了
+    const endTime = Date.now();
+    const endMemory = process.memoryUsage().heapUsed / 1024 / 1024; // MB
+    const processingTimeMs = endTime - startTime;
+    const memoryUsageMb = Math.max(0, endMemory - startMemory);
+
     return {
       predictedClass,
       confidence: Math.round(confidence * 100) / 100,
@@ -79,6 +94,10 @@ export class MockAnalyzer extends BaseAnalyzer {
         analyzer: 'mock',
         hash: hash.toString(16),
         fileSize: stats.size,
+      },
+      performance: {
+        processingTimeMs,
+        memoryUsageMb,
       },
     };
   }
@@ -99,6 +118,24 @@ export class MockAnalyzer extends BaseAnalyzer {
    */
   getName(): string {
     return 'MockAnalyzer';
+  }
+
+  /**
+   * ランタイムタイプを取得
+   *
+   * @returns {RuntimeType} ランタイムタイプ
+   */
+  getRuntime(): RuntimeType {
+    return 'tensorflow'; // MockはTensorFlowとして扱う
+  }
+
+  /**
+   * モデルバージョンを取得
+   *
+   * @returns {string} モデルバージョン
+   */
+  getModelVersion(): string {
+    return '1.0';
   }
 
   /**
