@@ -1,3 +1,7 @@
+ignoredBuiltDependencies:
+  - '@tensorflow/tfjs-node'
+  - core-js
+
 onlyBuiltDependencies:
   - better-sqlite3
   - esbuild

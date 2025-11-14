@@ -21,7 +21,7 @@ const { id } = Astro.params;
     </div>
 
     <!-- 削除モーダル -->
-    <ImageDeleteModal client:load id="delete-modal" />
+    <ImageDeleteModal client:load imageId={id ? parseInt(id) : undefined} />
   </main>
 </Layout>
 

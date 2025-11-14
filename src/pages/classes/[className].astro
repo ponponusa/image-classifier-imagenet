@@ -9,6 +9,10 @@ import ClassImageList from '../../components/ClassImageList.svelte';
 export const prerender = false;
 
 const { className } = Astro.params;
+
+if (!className) {
+  return Astro.redirect('/');
+}
 ---
 
 <Layout title={`クラス: ${className}`}>
