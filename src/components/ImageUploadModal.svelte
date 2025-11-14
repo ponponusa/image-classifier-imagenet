@@ -94,7 +94,7 @@
   }
 
   async function handleSubmit() {
-    if (!selectedFile) {
+    if (!selectedFile && mode === 'extended') {
       error = 'ファイルを選択してください';
       return;
     }
@@ -106,49 +106,13 @@
     analysisResult = null;
 
     try {
-      // アップロード進捗をシミュレート
-      const progressInterval = setInterval(() => {
-        uploadProgress += 10;
-        if (uploadProgress >= 90) {
-          clearInterval(progressInterval);
-        }
-      }, 100);
-
-      const formData = new FormData();
-      formData.append('image', selectedFile);
-
-      let response;
       if (mode === 'assignment') {
-        // Assignment API: image_pathとしてアップロード
-        response = await fetch('/api/upload', {
-          method: 'POST',
-          body: formData,
-        });
-      } else {
-        // Extended API: analyzerパラメータ付き
-        response = await fetch(`/api/upload?analyzer=${selectedAnalyzer}`, {
-          method: 'POST',
-          body: formData,
-        });
-      }
-
-      clearInterval(progressInterval);
-      uploadProgress = 100;
-
-      if (!response.ok) {
-        throw new Error('アップロードに失敗しました');
-      }
-
-      // 分析フェーズに移行
-      analyzing = true;
-      uploading = false;
-
-      const data = await response.json();
-
-      if (mode === 'assignment') {
-        // Assignment API経由で再度分析リクエスト
+        // 課題モード: /api/assignment/upload を直接使用
         const assignmentFormData = new FormData();
-        assignmentFormData.append('image_path', data.image_path || data.file_name);
+        // image_pathを設定（空でも可）
+        assignmentFormData.append('image_path', selectedFile ? selectedFile.name : '');
+
+        analyzing = true;
 
         const assignmentResponse = await fetch('/api/assignment/upload', {
           method: 'POST',
@@ -167,11 +131,42 @@
 
         // Assignment結果を表示形式に変換
         analysisResult = {
-          id: data.id,
+          id: 0, // mockなのでID不要
           predicted_class: `class_${assignmentData.estimated_data.class}`,
           confidence: assignmentData.estimated_data.confidence,
         };
       } else {
+        // 拡張モード: 既存のフロー
+        // アップロード進捗をシミュレート
+        const progressInterval = setInterval(() => {
+          uploadProgress += 10;
+          if (uploadProgress >= 90) {
+            clearInterval(progressInterval);
+          }
+        }, 100);
+
+        const formData = new FormData();
+        formData.append('image', selectedFile!);
+
+        // Extended API: analyzerパラメータ付き
+        const response = await fetch(`/api/upload?analyzer=${selectedAnalyzer}`, {
+          method: 'POST',
+          body: formData,
+        });
+
+        clearInterval(progressInterval);
+        uploadProgress = 100;
+
+        if (!response.ok) {
+          throw new Error('アップロードに失敗しました');
+        }
+
+        // 分析フェーズに移行
+        analyzing = true;
+        uploading = false;
+
+        const data = await response.json();
+
         // Extended API: 画像情報を取得
         const imageResponse = await fetch(`/api/images/${data.id}`);
         if (!imageResponse.ok) {
@@ -435,7 +430,7 @@
           <button
             class="btn btn-primary"
             on:click={handleSubmit}
-            disabled={!selectedFile || uploading || analyzing}
+            disabled={(mode === 'extended' && !selectedFile) || uploading || analyzing}
           >
             {uploading || analyzing ? '処理中...' : '登録'}
           </button>

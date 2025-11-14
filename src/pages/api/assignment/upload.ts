@@ -46,10 +46,12 @@ export const POST: APIRoute = async ({ request }) => {
       );
     }
 
-    // 画像を分析（デフォルトでmobilenetを使用）
-    const analyzer = getAnalyzer('mobilenet');
+    // 画像を分析（mockアナライザーで適当な値を返す）
+    const analyzer = getAnalyzer('mock');
+    console.log('[Assignment API] Using analyzer:', analyzer.getName());
     await analyzer.initialize();
-    const analysis = await analyzer.analyze(imagePath);
+    // mockアナライザーはimage_pathを使わないので空文字でもOK
+    const analysis = await analyzer.analyze(imagePath || '');
     await analyzer.cleanup();
 
     // クラス名をクラスインデックスに変換

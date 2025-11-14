@@ -57,14 +57,14 @@ export class MockAnalyzer extends BaseAnalyzer {
     const startTime = Date.now();
     const startMemory = process.memoryUsage().heapUsed / 1024 / 1024; // MB
 
-    // 画像の存在確認
-    if (!existsSync(imagePath)) {
-      throw new Error(`画像ファイルが見つかりません: ${imagePath}`);
-    }
-
-    const stats = statSync(imagePath);
-    if (!stats.isFile()) {
-      throw new Error(`有効な画像ファイルではありません: ${imagePath}`);
+    // 画像の存在確認（空の場合はスキップ）
+    let fileSize = 0;
+    if (imagePath && existsSync(imagePath)) {
+      const stats = statSync(imagePath);
+      if (!stats.isFile()) {
+        throw new Error(`有効な画像ファイルではありません: ${imagePath}`);
+      }
+      fileSize = stats.size;
     }
 
     // ファイル名のハッシュ値を使って決定的にクラスを選択
@@ -93,7 +93,7 @@ export class MockAnalyzer extends BaseAnalyzer {
       metadata: {
         analyzer: 'mock',
         hash: hash.toString(16),
-        fileSize: stats.size,
+        fileSize,
       },
       performance: {
         processingTimeMs,
