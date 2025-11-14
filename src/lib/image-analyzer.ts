@@ -1,46 +1,24 @@
 /**
  * 画像分析モジュール
  *
- * @description TensorFlow.js を使用した画像分類を行う
+ * @description 新しいanalyzerアーキテクチャを使用した画像分類
  */
 
-import * as tf from '@tensorflow/tfjs-node';
-import {
-  loadImage,
-  expandBatchDim,
-  validateImagePath,
-  isSupportedImageFormat,
-  getImageInfo,
-} from './utils/image-preprocessor.js';
+import { getCachedAnalyzer, type AnalyzerType } from './analyzers/factory.js';
+import type { AnalysisResult as BaseAnalysisResult } from './analyzers/base-analyzer.js';
+import { getImageInfo } from './utils/image-preprocessor.js';
 
 /**
  * 画像分析結果
+ *
+ * @description 従来の互換性のための拡張型
  */
-export interface AnalysisResult {
-  predictedClass: string;
-  confidence: number;
+export interface AnalysisResult extends BaseAnalysisResult {
   imagePath: string;
   fileName: string;
   fileSize: number;
   analyzedAt: string;
 }
-
-/**
- * クラスラベル
- * ImageNet の一部のクラスを使用（簡易版）
- */
-const CLASS_LABELS = [
-  'cat',
-  'dog',
-  'bird',
-  'fish',
-  'horse',
-  'car',
-  'airplane',
-  'ship',
-  'truck',
-  'bicycle',
-];
 
 /**
  * 画像分析エラー
@@ -53,64 +31,30 @@ export class ImageAnalysisError extends Error {
 }
 
 /**
- * 画像分析クラス
+ * 画像分析クラス（新しいanalyzerアーキテクチャのラッパー）
+ *
+ * @deprecated 新しいコードではgetCachedAnalyzer()を直接使用してください
  */
 export class ImageAnalyzer {
-  private model: tf.LayersModel | null = null;
+  private analyzerType: AnalyzerType;
+
+  /**
+   * コンストラクタ
+   *
+   * @param {AnalyzerType} [analyzerType] 使用する分析器タイプ
+   */
+  constructor(analyzerType?: AnalyzerType) {
+    this.analyzerType = analyzerType ?? 'mock';
+  }
 
   /**
    * モデルを初期化
    *
-   * @description 簡易的なCNNモデルを作成（実際のプロジェクトでは事前学習済みモデルを使用）
    * @returns {Promise<void>}
    */
   async initialize(): Promise<void> {
-    if (this.model) {
-      return;
-    }
-
-    // 簡易的なCNNモデルを作成
-    // 実際のプロジェクトではMobileNetなどの事前学習済みモデルを使用
-    const model = tf.sequential();
-
-    model.add(
-      tf.layers.conv2d({
-        inputShape: [224, 224, 3],
-        filters: 32,
-        kernelSize: 3,
-        activation: 'relu',
-      })
-    );
-    model.add(tf.layers.maxPooling2d({ poolSize: 2 }));
-    model.add(
-      tf.layers.conv2d({
-        filters: 64,
-        kernelSize: 3,
-        activation: 'relu',
-      })
-    );
-    model.add(tf.layers.maxPooling2d({ poolSize: 2 }));
-    model.add(tf.layers.flatten());
-    model.add(
-      tf.layers.dense({
-        units: 128,
-        activation: 'relu',
-      })
-    );
-    model.add(
-      tf.layers.dense({
-        units: CLASS_LABELS.length,
-        activation: 'softmax',
-      })
-    );
-
-    model.compile({
-      optimizer: 'adam',
-      loss: 'categoricalCrossentropy',
-      metrics: ['accuracy'],
-    });
-
-    this.model = model;
+    const analyzer = getCachedAnalyzer(this.analyzerType);
+    await analyzer.initialize();
   }
 
   /**
@@ -121,61 +65,27 @@ export class ImageAnalyzer {
    * @throws {ImageAnalysisError} 画像の読み込みまたは分析に失敗した場合
    */
   async analyze(imagePath: string): Promise<AnalysisResult> {
-    // バリデーション
-    if (!validateImagePath(imagePath)) {
-      throw new ImageAnalysisError(`画像ファイルが存在しないか、読み取れません: ${imagePath}`);
-    }
-
-    if (!isSupportedImageFormat(imagePath)) {
-      throw new ImageAnalysisError(`サポートされていない画像形式です: ${imagePath}`);
-    }
-
-    // モデルの初期化
-    if (!this.model) {
-      await this.initialize();
-    }
-
     try {
+      const analyzer = getCachedAnalyzer(this.analyzerType);
+
+      // 初期化
+      if (!analyzer.isInitialized()) {
+        await analyzer.initialize();
+      }
+
       // 画像情報を取得
       const imageInfo = await getImageInfo(imagePath);
 
-      // 画像を読み込んでテンソルに変換
-      let imageTensor: tf.Tensor3D | null = null;
-      let batchedTensor: tf.Tensor4D | null = null;
-      let predictions: tf.Tensor | null = null;
+      // 分析実行
+      const result = await analyzer.analyze(imagePath);
 
-      try {
-        imageTensor = await loadImage(imagePath, {
-          width: 224,
-          height: 224,
-          normalize: true,
-        });
-
-        // バッチ次元を追加
-        batchedTensor = expandBatchDim(imageTensor);
-
-        // 予測実行
-        predictions = this.model!.predict(batchedTensor) as tf.Tensor;
-        const predictionData = await predictions.data();
-
-        // 最大値のインデックスを取得
-        const maxIndex = predictionData.indexOf(Math.max(...predictionData));
-        const confidence = predictionData[maxIndex];
-
-        return {
-          predictedClass: CLASS_LABELS[maxIndex],
-          confidence: Number(confidence.toFixed(4)),
-          imagePath: imageInfo.path,
-          fileName: imageInfo.fileName,
-          fileSize: imageInfo.fileSize,
-          analyzedAt: new Date().toISOString(),
-        };
-      } finally {
-        // テンソルをクリーンアップ
-        if (imageTensor) imageTensor.dispose();
-        if (batchedTensor) batchedTensor.dispose();
-        if (predictions) predictions.dispose();
-      }
+      return {
+        ...result,
+        imagePath: imageInfo.path,
+        fileName: imageInfo.fileName,
+        fileSize: imageInfo.fileSize,
+        analyzedAt: new Date().toISOString(),
+      };
     } catch (error) {
       if (error instanceof ImageAnalysisError) {
         throw error;
@@ -189,12 +99,12 @@ export class ImageAnalyzer {
   /**
    * モデルを破棄
    *
-   * @returns {void}
+   * @returns {Promise<void>}
    */
-  dispose(): void {
-    if (this.model) {
-      this.model.dispose();
-      this.model = null;
+  async dispose(): Promise<void> {
+    const analyzer = getCachedAnalyzer(this.analyzerType);
+    if (typeof analyzer.cleanup === 'function') {
+      await analyzer.cleanup();
     }
   }
 }
@@ -215,4 +125,19 @@ export function getImageAnalyzer(): ImageAnalyzer {
     globalAnalyzer = new ImageAnalyzer();
   }
   return globalAnalyzer;
+}
+
+/**
+ * 直接的な画像分析ヘルパー関数
+ *
+ * @param {string} imagePath 画像ファイルのパス
+ * @param {AnalyzerType} [analyzerType] 使用する分析器タイプ
+ * @returns {Promise<AnalysisResult>} 分析結果
+ */
+export async function analyzeImage(
+  imagePath: string,
+  analyzerType?: AnalyzerType
+): Promise<AnalysisResult> {
+  const analyzer = new ImageAnalyzer(analyzerType);
+  return analyzer.analyze(imagePath);
 }

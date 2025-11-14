@@ -116,51 +116,23 @@ export class ApiClient {
    */
   private async mockAnalyzeImage(request: AnalyzeImageRequest): Promise<AnalyzeImageResponse> {
     try {
-      // テスト環境では軽量な検証のみ
-      if (process.env.NODE_ENV === 'test') {
-        const { existsSync } = await import('node:fs');
-        if (!existsSync(request.imagePath)) {
-          throw new Error(`画像ファイルが見つかりません: ${request.imagePath}`);
-        }
-      } else {
-        // 本番環境では厳密な画像検証
-        const { validateImagePath } = await import('./utils/image-preprocessor.js');
-        if (!validateImagePath(request.imagePath)) {
-          throw new Error(`無効な画像ファイルです: ${request.imagePath}`);
-        }
+      // 新しいanalyzerアーキテクチャを使用
+      const { getCachedAnalyzer } = await import('./analyzers/factory.js');
+      const analyzer = getCachedAnalyzer();
+
+      // 初期化
+      if (!analyzer.isInitialized()) {
+        await analyzer.initialize();
       }
 
-      // TensorFlow.jsの不安定さを回避し、シンプルなモック実装を使用
-      // 実際のプロダクション環境では実APIを使用することを想定
-      const mockClasses = [
-        'cat',
-        'dog',
-        'bird',
-        'fish',
-        'horse',
-        'car',
-        'airplane',
-        'ship',
-        'truck',
-        'bicycle',
-      ];
-
-      // ファイル名のハッシュ値を使って決定的にクラスを選択
-      const fileName = request.imagePath.split('/').pop() || 'unknown';
-      const hash = fileName.split('').reduce((acc, char) => {
-        return char.charCodeAt(0) + ((acc << 5) - acc);
-      }, 0);
-      const classIndex = Math.abs(hash) % mockClasses.length;
-      const predictedClass = mockClasses[classIndex];
-
-      // 信頼度もハッシュベースで生成（0.7〜0.95の範囲）
-      const confidence = 0.7 + (Math.abs(hash % 100) / 100) * 0.25;
+      // 分析実行
+      const result = await analyzer.analyze(request.imagePath);
 
       return {
         success: true,
         data: {
-          predictedClass,
-          confidence: Math.round(confidence * 100) / 100,
+          predictedClass: result.predictedClass,
+          confidence: result.confidence,
           analyzedAt: new Date().toISOString(),
         },
       };

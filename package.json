@@ -28,6 +28,7 @@
     "@astrojs/check": "^0.9.4",
     "@astrojs/svelte": "^5.7.2",
     "@fortawesome/fontawesome-free": "^7.1.0",
+    "@tensorflow-models/mobilenet": "^2.1.1",
     "@tensorflow/tfjs-node": "^4.22.0",
     "astro": "^4.16.18",
     "axios": "^1.7.9",
