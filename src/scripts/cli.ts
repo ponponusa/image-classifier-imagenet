@@ -11,6 +11,7 @@ import { classesCommand } from './commands/classes.js';
 import { imagesByClassCommand } from './commands/images-by-class.js';
 import { deleteCommand } from './commands/delete.js';
 import { deleteAllCommand } from './commands/delete-all.js';
+import { analyzersCommand } from './commands/analyzers.js';
 
 const program = new Command();
 
@@ -24,5 +25,6 @@ program.addCommand(classesCommand);
 program.addCommand(imagesByClassCommand);
 program.addCommand(deleteCommand);
 program.addCommand(deleteAllCommand);
+program.addCommand(analyzersCommand);
 
 program.parse();

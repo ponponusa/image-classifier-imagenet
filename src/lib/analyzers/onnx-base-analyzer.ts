@@ -13,6 +13,16 @@ import {
   type RuntimeType,
 } from './base-analyzer.js';
 import { validateImagePath, isSupportedImageFormat } from '../utils/image-preprocessor.js';
+import { createWriteStream } from 'fs';
+import { mkdir, access } from 'fs/promises';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// モデルキャッシュディレクトリ
+const MODELS_DIR = join(__dirname, '../../../.models');
 
 /**
  * ImageNet クラスラベル（簡易版 - 最初の10クラス）
@@ -72,6 +82,77 @@ export abstract class OnnxBaseAnalyzer extends BaseAnalyzer {
   protected abstract getModelUrl(): string;
 
   /**
+   * URLからモデルファイルをダウンロード
+   *
+   * @param {string} url - ダウンロード元URL
+   * @param {string} destPath - 保存先パス
+   * @returns {Promise<void>}
+   */
+  private async downloadModel(url: string, destPath: string): Promise<void> {
+    // ディレクトリが存在しない場合は作成
+    await mkdir(dirname(destPath), { recursive: true });
+
+    // URLからダウンロード
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`モデルのダウンロードに失敗しました: ${response.statusText}`);
+    }
+
+    if (!response.body) {
+      throw new Error('レスポンスボディが空です');
+    }
+
+    // Node.js StreamとしてWebストリームを扱う
+    const fileStream = createWriteStream(destPath);
+    const reader = response.body.getReader();
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        fileStream.write(Buffer.from(value));
+      }
+    } finally {
+      fileStream.end();
+      // 書き込み完了を待機
+      await new Promise<void>((resolve, reject) => {
+        fileStream.on('finish', () => resolve());
+        fileStream.on('error', reject);
+      });
+    }
+  }
+
+  /**
+   * モデルパスを取得（必要に応じてダウンロード）
+   *
+   * @returns {Promise<string>} モデルファイルのパス
+   */
+  private async getOrDownloadModel(): Promise<string> {
+    // modelPathが指定されている場合はそれを使用
+    if (this.modelConfig.modelPath) {
+      return this.modelConfig.modelPath;
+    }
+
+    // URLからファイル名を抽出
+    const modelUrl = this.getModelUrl();
+    const fileName = modelUrl.split('/').pop() || 'model.onnx';
+    const localPath = join(MODELS_DIR, fileName);
+
+    // ローカルに存在するか確認
+    try {
+      await access(localPath);
+      // 存在する場合はそのまま返す
+      return localPath;
+    } catch {
+      // 存在しない場合はダウンロード
+      console.log(`モデルをダウンロード中: ${fileName}...`);
+      await this.downloadModel(modelUrl, localPath);
+      console.log(`ダウンロード完了: ${localPath}`);
+      return localPath;
+    }
+  }
+
+  /**
    * 分析器を初期化
    *
    * @returns {Promise<void>}
@@ -82,7 +163,7 @@ export abstract class OnnxBaseAnalyzer extends BaseAnalyzer {
     }
 
     try {
-      const modelPath = this.modelConfig.modelPath || this.getModelUrl();
+      const modelPath = await this.getOrDownloadModel();
 
       // ONNX Runtimeセッションを作成
       this.session = await ort.InferenceSession.create(modelPath, {

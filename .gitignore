@@ -103,6 +103,9 @@ db/main.db
 *.sqlite
 *.sqlite3
 
+# ONNX Models cache
+.models/
+
 # OS generated files
 .DS_Store
 .DS_Store?

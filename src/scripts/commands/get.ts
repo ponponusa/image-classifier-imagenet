@@ -24,6 +24,9 @@ export const getCommand = new Command('get')
         process.exit(1);
       }
 
+      // メタデータも取得
+      const metadata = await repository.findMetadataByImageAnalysisId(imageId);
+
       console.log(chalk.bold('\n画像詳細情報\n'));
       console.log(chalk.cyan('ID:'), image.id);
       console.log(chalk.cyan('画像パス:'), image.image_path);
@@ -36,6 +39,22 @@ export const getCommand = new Command('get')
       console.log(chalk.cyan('信頼度:'), chalk.yellow(`${(image.confidence * 100).toFixed(2)}%`));
       console.log(chalk.cyan('分析日時:'), image.analyzed_at);
       console.log(chalk.cyan('登録日時:'), image.created_at);
+
+      // メタデータ情報を表示
+      if (metadata) {
+        console.log(chalk.bold('\n分析メタデータ\n'));
+        console.log(
+          chalk.cyan('ランタイム:'),
+          metadata.runtime === 'tensorflow' ? chalk.blue('TensorFlow') : chalk.green('ONNX')
+        );
+        console.log(chalk.cyan('モデル名:'), metadata.model_name);
+        console.log(chalk.cyan('モデルバージョン:'), metadata.model_version || 'N/A');
+        console.log(chalk.cyan('処理時間:'), `${metadata.processing_time_ms}ms`);
+        if (metadata.memory_usage_mb) {
+          console.log(chalk.cyan('メモリ使用量:'), `${metadata.memory_usage_mb.toFixed(2)}MB`);
+        }
+      }
+
       console.log();
 
       process.exit(0);
