@@ -5,6 +5,8 @@
 import type { APIRoute } from 'astro';
 import { getRepository } from '../../../lib/repository.js';
 
+export const prerender = false;
+
 export const GET: APIRoute = async ({ params }) => {
   try {
     const id = parseInt(params.id || '0');
