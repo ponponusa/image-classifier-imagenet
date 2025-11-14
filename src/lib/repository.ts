@@ -1,0 +1,204 @@
+/**
+ * 画像分析リポジトリ
+ *
+ * @description 画像分析データの CRUD 操作を提供
+ */
+
+import type { Kysely } from 'kysely';
+import type {
+  Database,
+  NewImageAnalysis,
+  ImageAnalysisTable,
+  ClassStatisticsView,
+} from './types/database.js';
+
+/**
+ * ソート順序
+ */
+export type SortOrder = 'asc' | 'desc';
+
+/**
+ * 画像リスト取得オプション
+ */
+export interface ListImagesOptions {
+  limit?: number;
+  offset?: number;
+  sortBy?: 'id' | 'analyzed_at' | 'confidence';
+  order?: SortOrder;
+}
+
+/**
+ * クラス別画像リスト取得オプション
+ */
+export interface ListImagesByClassOptions {
+  className: string;
+  limit?: number;
+  offset?: number;
+  sortBy?: 'id' | 'image_path' | 'confidence';
+  order?: SortOrder;
+}
+
+/**
+ * クラス統計リスト取得オプション
+ */
+export interface ListClassesOptions {
+  sortBy?: 'class_name' | 'image_count' | 'avg_confidence';
+  order?: SortOrder;
+}
+
+/**
+ * 画像分析リポジトリクラス
+ */
+export class ImageAnalysisRepository {
+  /**
+   * コンストラクタ
+   *
+   * @param {Kysely<Database>} db データベースインスタンス
+   */
+  constructor(private db: Kysely<Database>) {}
+
+  /**
+   * 画像分析結果を挿入
+   *
+   * @param {NewImageAnalysis} data 挿入するデータ
+   * @returns {Promise<number>} 挿入されたレコードのID
+   */
+  async insert(data: NewImageAnalysis): Promise<number> {
+    const result = await this.db
+      .insertInto('image_analysis')
+      .values(data)
+      .executeTakeFirstOrThrow();
+
+    return Number(result.insertId);
+  }
+
+  /**
+   * IDで画像分析結果を取得
+   *
+   * @param {number} id 画像ID
+   * @returns {Promise<ImageAnalysisTable | undefined>} 画像分析結果
+   */
+  async findById(id: number): Promise<ImageAnalysisTable | undefined> {
+    return await this.db
+      .selectFrom('image_analysis')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirst();
+  }
+
+  /**
+   * 画像リストを取得
+   *
+   * @param {ListImagesOptions} options リスト取得オプション
+   * @returns {Promise<ImageAnalysisTable[]>} 画像リスト
+   */
+  async list(options: ListImagesOptions = {}): Promise<ImageAnalysisTable[]> {
+    const { limit = 10, offset = 0, sortBy = 'id', order = 'asc' } = options;
+
+    let query = this.db.selectFrom('image_analysis').selectAll();
+
+    query = query.orderBy(sortBy, order);
+
+    if (limit > 0) {
+      query = query.limit(limit);
+    }
+
+    if (offset > 0) {
+      query = query.offset(offset);
+    }
+
+    return await query.execute();
+  }
+
+  /**
+   * 画像の総数を取得
+   *
+   * @returns {Promise<number>} 画像の総数
+   */
+  async count(): Promise<number> {
+    const result = await this.db
+      .selectFrom('image_analysis')
+      .select((eb) => eb.fn.count<number>('id').as('count'))
+      .executeTakeFirstOrThrow();
+
+    return Number(result.count);
+  }
+
+  /**
+   * クラス別の画像リストを取得
+   *
+   * @param {ListImagesByClassOptions} options リスト取得オプション
+   * @returns {Promise<ImageAnalysisTable[]>} 画像リスト
+   */
+  async listByClass(options: ListImagesByClassOptions): Promise<ImageAnalysisTable[]> {
+    const { className, limit = 10, offset = 0, sortBy = 'id', order = 'asc' } = options;
+
+    let query = this.db
+      .selectFrom('image_analysis')
+      .selectAll()
+      .where('predicted_class', '=', className);
+
+    query = query.orderBy(sortBy, order);
+
+    if (limit > 0) {
+      query = query.limit(limit);
+    }
+
+    if (offset > 0) {
+      query = query.offset(offset);
+    }
+
+    return await query.execute();
+  }
+
+  /**
+   * クラス別の画像数を取得
+   *
+   * @param {string} className クラス名
+   * @returns {Promise<number>} 画像数
+   */
+  async countByClass(className: string): Promise<number> {
+    const result = await this.db
+      .selectFrom('image_analysis')
+      .select((eb) => eb.fn.count<number>('id').as('count'))
+      .where('predicted_class', '=', className)
+      .executeTakeFirstOrThrow();
+
+    return Number(result.count);
+  }
+
+  /**
+   * クラス統計のリストを取得
+   *
+   * @param {ListClassesOptions} options リスト取得オプション
+   * @returns {Promise<ClassStatisticsView[]>} クラス統計リスト
+   */
+  async listClasses(options: ListClassesOptions = {}): Promise<ClassStatisticsView[]> {
+    const { sortBy = 'class_name', order = 'asc' } = options;
+
+    return await this.db
+      .selectFrom('class_statistics')
+      .selectAll()
+      .orderBy(sortBy, order)
+      .execute();
+  }
+
+  /**
+   * IDで画像分析結果を削除
+   *
+   * @param {number} id 画像ID
+   * @returns {Promise<void>}
+   */
+  async delete(id: number): Promise<void> {
+    await this.db.deleteFrom('image_analysis').where('id', '=', id).execute();
+  }
+
+  /**
+   * すべての画像分析結果を削除
+   *
+   * @returns {Promise<void>}
+   */
+  async deleteAll(): Promise<void> {
+    await this.db.deleteFrom('image_analysis').execute();
+  }
+}
