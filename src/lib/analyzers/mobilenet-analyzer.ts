@@ -1023,8 +1023,9 @@ const IMAGENET_CLASSES: Record<number, string> = {
 export class MobileNetAnalyzer extends BaseAnalyzer {
   private model: Awaited<ReturnType<typeof import('@tensorflow/tfjs-node').loadGraphModel>> | null =
     null;
-  private modelUrl =
+  protected modelUrl =
     'https://tfhub.dev/google/tfjs-model/imagenet/mobilenet_v3_small_100_224/classification/5/default/1';
+  protected modelName = 'MobileNet V3';
 
   constructor(config: AnalyzerConfig = {}) {
     super(config);
@@ -1047,17 +1048,17 @@ export class MobileNetAnalyzer extends BaseAnalyzer {
       // バックエンドの準備完了を待つ
       await tf.ready();
 
-      console.log('Loading MobileNet V3 model from TensorFlow Hub...');
+      console.log(`Loading ${this.modelName} model from TensorFlow Hub...`);
 
-      // TensorFlow Hub から MobileNet V3 をロード
+      // TensorFlow Hub からモデルをロード
       this.model = await tf.loadGraphModel(this.modelUrl, { fromTFHub: true });
 
-      console.log('MobileNet V3 model loaded successfully.');
+      console.log(`${this.modelName} model loaded successfully.`);
 
       this.initialized = true;
     } catch (error) {
       throw new Error(
-        `MobileNetの初期化に失敗しました: ${error instanceof Error ? error.message : String(error)}`
+        `${this.modelName}の初期化に失敗しました: ${error instanceof Error ? error.message : String(error)}`
       );
     }
   }

@@ -4,21 +4,25 @@
  * @description 複数の分析器実装を管理し、環境変数や設定に基づいて適切な分析器を提供
  */
 
-import type { BaseAnalyzer, AnalyzerConfig } from './base-analyzer.js';
+import type { BaseAnalyzer } from './base-analyzer.js';
 import { MockAnalyzer } from './mock-analyzer.js';
 import { MobileNetAnalyzer } from './mobilenet-analyzer.js';
+import { MobileNetV2Analyzer } from './mobilenet-v2-analyzer.js';
+import { InceptionV3Analyzer } from './inception-v3-analyzer.js';
 
 /**
  * 利用可能な分析器タイプ
  */
-export type AnalyzerType = 'mock' | 'mobilenet';
+export type AnalyzerType = 'mock' | 'mobilenet' | 'mobilenet-v2' | 'inception-v3';
 
 /**
  * 分析器レジストリ
  */
-const analyzerRegistry: Record<AnalyzerType, new (config?: AnalyzerConfig) => BaseAnalyzer> = {
+const analyzerRegistry: Record<AnalyzerType, new () => BaseAnalyzer> = {
   mock: MockAnalyzer,
   mobilenet: MobileNetAnalyzer,
+  'mobilenet-v2': MobileNetV2Analyzer,
+  'inception-v3': InceptionV3Analyzer,
 };
 
 /**
@@ -53,10 +57,9 @@ function isValidAnalyzerType(type: string): type is AnalyzerType {
  * 分析器インスタンスを取得
  *
  * @param {AnalyzerType} [type] 分析器タイプ (省略時はデフォルト)
- * @param {AnalyzerConfig} [config] 分析器の設定
  * @returns {BaseAnalyzer} 分析器インスタンス
  */
-export function getAnalyzer(type?: AnalyzerType, config?: AnalyzerConfig): BaseAnalyzer {
+export function getAnalyzer(type?: AnalyzerType): BaseAnalyzer {
   const analyzerType = type ?? getDefaultAnalyzerType();
 
   if (!isValidAnalyzerType(analyzerType)) {
@@ -64,7 +67,7 @@ export function getAnalyzer(type?: AnalyzerType, config?: AnalyzerConfig): BaseA
   }
 
   const AnalyzerClass = analyzerRegistry[analyzerType];
-  return new AnalyzerClass(config);
+  return new AnalyzerClass();
 }
 
 /**
@@ -78,10 +81,9 @@ let cachedAnalyzerType: AnalyzerType | null = null;
  *
  * @description 同じタイプの分析器を再利用することで初期化コストを削減
  * @param {AnalyzerType} [type] 分析器タイプ (省略時はデフォルト)
- * @param {AnalyzerConfig} [config] 分析器の設定
  * @returns {BaseAnalyzer} 分析器インスタンス
  */
-export function getCachedAnalyzer(type?: AnalyzerType, config?: AnalyzerConfig): BaseAnalyzer {
+export function getCachedAnalyzer(type?: AnalyzerType): BaseAnalyzer {
   const analyzerType = type ?? getDefaultAnalyzerType();
 
   // キャッシュが存在し、タイプが一致する場合は再利用
@@ -90,7 +92,7 @@ export function getCachedAnalyzer(type?: AnalyzerType, config?: AnalyzerConfig):
   }
 
   // 新しい分析器を作成してキャッシュ
-  cachedAnalyzer = getAnalyzer(analyzerType, config);
+  cachedAnalyzer = getAnalyzer(analyzerType);
   cachedAnalyzerType = analyzerType;
 
   return cachedAnalyzer;
@@ -140,9 +142,21 @@ export function getAnalyzerInfo(type: AnalyzerType): {
       accuracy: 'low' as const,
     },
     mobilenet: {
-      name: 'MobileNet',
-      description: 'TensorFlow.js事前学習済みMobileNetモデル',
+      name: 'MobileNet V3',
+      description: 'TensorFlow Hub事前学習済みMobileNet V3 Small',
+      performance: 'fast' as const,
+      accuracy: 'high' as const,
+    },
+    'mobilenet-v2': {
+      name: 'MobileNet V2',
+      description: 'TensorFlow Hub事前学習済みMobileNet V2',
       performance: 'medium' as const,
+      accuracy: 'high' as const,
+    },
+    'inception-v3': {
+      name: 'Inception V3',
+      description: 'TensorFlow Hub事前学習済みInception V3',
+      performance: 'slow' as const,
       accuracy: 'high' as const,
     },
   };
