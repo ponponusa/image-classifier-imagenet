@@ -9,7 +9,7 @@
 
 ### クラス図
 
-```
+```bash
 BaseAnalyzer (抽象クラス)
 ├── MockAnalyzer
 ├── MobileNetAnalyzer

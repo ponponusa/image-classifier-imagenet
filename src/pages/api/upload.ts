@@ -38,8 +38,8 @@ export const POST: APIRoute = async ({ request }) => {
     const buffer = Buffer.from(arrayBuffer);
     await writeFile(fullPath, buffer);
 
-    // 画像を分析
-    const analysis = await analyzeImage(filePath);
+    // 画像を分析（絶対パスを渡す）
+    const analysis = await analyzeImage(fullPath);
 
     // データベースに保存
     const repository = await getRepository();

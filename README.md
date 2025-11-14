@@ -211,7 +211,7 @@ pnpm format
 
 ## プロジェクト構成
 
-```
+```bash
 image-classifier-imagenet/
 ├── db/                      # データベースファイル
 │   └── schema.sql           # SQLスキーマ定義
