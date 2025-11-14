@@ -7,6 +7,7 @@
 import Layout from '@layouts/Layout.astro';
 import ImageList from '../components/ImageList.svelte';
 import ClassStats from '../components/ClassStats.svelte';
+import ImageUploadModal from '../components/ImageUploadModal.svelte';
 ---
 
 <Layout title="AI 画像分析システム">
@@ -25,8 +26,27 @@ import ClassStats from '../components/ClassStats.svelte';
         <ImageList client:load />
       </section>
     </div>
+
+    <!-- 固定追加ボタン -->
+    <button class="fab" id="upload-fab">
+      <i class="fas fa-plus"></i>
+    </button>
+
+    <!-- アップロードモーダル -->
+    <ImageUploadModal client:load />
   </main>
 </Layout>
+
+<script>
+  // モーダルを開く
+  document.addEventListener('DOMContentLoaded', () => {
+    const fab = document.getElementById('upload-fab');
+    fab?.addEventListener('click', () => {
+      const event = new CustomEvent('open-upload-modal');
+      window.dispatchEvent(event);
+    });
+  });
+</script>
 
 <style>
   main {
@@ -68,6 +88,37 @@ import ClassStats from '../components/ClassStats.svelte';
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   }
 
+  /* 固定追加ボタン */
+  .fab {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #1976d2;
+    color: white;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .fab:hover {
+    background: #1565c0;
+    transform: scale(1.1);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  }
+
+  .fab:active {
+    transform: scale(0.95);
+  }
+
   @media (max-width: 768px) {
     h1 {
       font-size: 1.75rem;
@@ -80,6 +131,14 @@ import ClassStats from '../components/ClassStats.svelte';
     .stats-section,
     .list-section {
       padding: 1rem;
+    }
+
+    .fab {
+      bottom: 1rem;
+      right: 1rem;
+      width: 48px;
+      height: 48px;
+      font-size: 1.25rem;
     }
   }
 </style>

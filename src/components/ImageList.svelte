@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { imageUpdateStore } from '../lib/stores/images';
 
   interface ImageData {
     id: number;
@@ -21,6 +22,10 @@
 
   let sortBy: 'id' | 'analyzed_at' | 'confidence' = 'id';
   let order: 'asc' | 'desc' = 'desc';
+  let viewMode: 'table' | 'thumbnail' = 'table';
+
+  // ストアの変更を監視して自動リロード
+  $: ($imageUpdateStore, fetchImages());
 
   async function fetchImages() {
     loading = true;
@@ -78,8 +83,24 @@
 <div class="image-list">
   <div class="header">
     <h2>画像一覧</h2>
-    <div class="stats">
-      全 {totalCount} 件
+    <div class="header-controls">
+      <div class="view-toggle">
+        <button
+          class:active={viewMode === 'table'}
+          on:click={() => (viewMode = 'table')}
+          title="テーブル表示"
+        >
+          <i class="fas fa-list"></i>
+        </button>
+        <button
+          class:active={viewMode === 'thumbnail'}
+          on:click={() => (viewMode = 'thumbnail')}
+          title="サムネイル表示"
+        >
+          <i class="fas fa-th"></i>
+        </button>
+      </div>
+      <div class="stats">全 {totalCount} 件</div>
     </div>
   </div>
 
@@ -89,6 +110,28 @@
     <div class="error">{error}</div>
   {:else if images.length === 0}
     <div class="empty">画像が登録されていません</div>
+  {:else if viewMode === 'thumbnail'}
+    <div class="thumbnail-grid">
+      {#each images as image (image.id)}
+        <div class="thumbnail-card">
+          <a href={`/images/${image.id}`} class="thumbnail-link">
+            <div class="thumbnail-image">
+              <img src={`/${image.image_path}`} alt={image.file_name} />
+            </div>
+            <div class="thumbnail-info">
+              <div class="thumbnail-header">
+                <span class="thumbnail-id">#{image.id}</span>
+                <span class="badge">{image.predicted_class}</span>
+              </div>
+              <div class="thumbnail-filename">{image.file_name}</div>
+              <div class="thumbnail-confidence">
+                信頼度: {(image.confidence * 100).toFixed(2)}%
+              </div>
+            </div>
+          </a>
+        </div>
+      {/each}
+    </div>
   {:else}
     <div class="table-container">
       <table>
@@ -166,6 +209,41 @@
     color: #333;
   }
 
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .view-toggle {
+    display: flex;
+    gap: 0.5rem;
+    background: #f5f5f5;
+    padding: 0.25rem;
+    border-radius: 6px;
+  }
+
+  .view-toggle button {
+    padding: 0.5rem 0.75rem;
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    color: #666;
+    font-size: 1rem;
+    transition: all 0.2s;
+  }
+
+  .view-toggle button:hover {
+    background: #e0e0e0;
+  }
+
+  .view-toggle button.active {
+    background: white;
+    color: #1976d2;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
   .stats {
     color: #666;
     font-size: 0.9rem;
@@ -175,8 +253,100 @@
   .error,
   .empty {
     text-align: center;
-    padding: 2rem;
+    padding: 3rem;
     color: #666;
+  }
+
+  /* Thumbnail Grid Styles */
+  .thumbnail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1rem;
+    padding: 1rem 0;
+  }
+
+  .thumbnail-card {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s ease;
+  }
+
+  .thumbnail-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+  }
+
+  .thumbnail-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+  }
+
+  .thumbnail-image {
+    width: 100%;
+    height: 80px;
+    overflow: hidden;
+    background: #f5f5f5;
+  }
+
+  .thumbnail-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .thumbnail-info {
+    padding: 1rem;
+  }
+
+  .thumbnail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .thumbnail-id {
+    font-size: 0.875rem;
+    color: #666;
+    font-weight: 500;
+  }
+
+  .thumbnail-filename {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #333;
+    margin-bottom: 0.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .thumbnail-confidence {
+    font-size: 0.75rem;
+    color: #666;
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 768px) {
+    .thumbnail-grid {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .thumbnail-info {
+      padding: 0.75rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .thumbnail-grid {
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 0.5rem;
+    }
   }
 
   .error {

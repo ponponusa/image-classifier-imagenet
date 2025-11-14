@@ -4,7 +4,7 @@
  * @description 画像分析データの CRUD 操作を提供
  */
 
-import type { Kysely } from 'kysely';
+import type { Kysely, Selectable } from 'kysely';
 import type {
   Database,
   NewImageAnalysis,
@@ -76,9 +76,9 @@ export class ImageAnalysisRepository {
    * IDで画像分析結果を取得
    *
    * @param {number} id 画像ID
-   * @returns {Promise<ImageAnalysisTable | undefined>} 画像分析結果
+   * @returns {Promise<Selectable<ImageAnalysisTable> | undefined>} 画像分析結果
    */
-  async findById(id: number): Promise<ImageAnalysisTable | undefined> {
+  async findById(id: number): Promise<Selectable<ImageAnalysisTable> | undefined> {
     return await this.db
       .selectFrom('image_analysis')
       .selectAll()
@@ -90,9 +90,9 @@ export class ImageAnalysisRepository {
    * 画像リストを取得
    *
    * @param {ListImagesOptions} options リスト取得オプション
-   * @returns {Promise<ImageAnalysisTable[]>} 画像リスト
+   * @returns {Promise<Selectable<ImageAnalysisTable>[]>} 画像リスト
    */
-  async list(options: ListImagesOptions = {}): Promise<ImageAnalysisTable[]> {
+  async list(options: ListImagesOptions = {}): Promise<Selectable<ImageAnalysisTable>[]> {
     const { limit = 10, offset = 0, sortBy = 'id', order = 'asc' } = options;
 
     let query = this.db.selectFrom('image_analysis').selectAll();
@@ -125,12 +125,12 @@ export class ImageAnalysisRepository {
   }
 
   /**
-   * クラス別の画像リストを取得
+   * クラス別画像リストを取得
    *
    * @param {ListImagesByClassOptions} options リスト取得オプション
-   * @returns {Promise<ImageAnalysisTable[]>} 画像リスト
+   * @returns {Promise<Selectable<ImageAnalysisTable>[]>} 画像リスト
    */
-  async listByClass(options: ListImagesByClassOptions): Promise<ImageAnalysisTable[]> {
+  async listByClass(options: ListImagesByClassOptions): Promise<Selectable<ImageAnalysisTable>[]> {
     const { className, limit = 10, offset = 0, sortBy = 'id', order = 'asc' } = options;
 
     let query = this.db

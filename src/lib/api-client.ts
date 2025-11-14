@@ -208,3 +208,25 @@ export function getApiClient(config?: ApiClientConfig): ApiClient {
 export function resetApiClient(): void {
   globalClient = null;
 }
+
+/**
+ * 画像を分析するヘルパー関数
+ *
+ * @param {string} imagePath 画像パス
+ * @returns {Promise<{predicted_class: string; confidence: number}>} 分析結果
+ */
+export async function analyzeImage(
+  imagePath: string
+): Promise<{ predicted_class: string; confidence: number }> {
+  const client = getApiClient();
+  const response = await client.analyzeImage({ imagePath });
+
+  if (!response.success || !response.data) {
+    throw new Error(response.error || '画像分析に失敗しました');
+  }
+
+  return {
+    predicted_class: response.data.predictedClass,
+    confidence: response.data.confidence,
+  };
+}

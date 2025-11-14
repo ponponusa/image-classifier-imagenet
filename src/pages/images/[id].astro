@@ -3,6 +3,7 @@
  * 画像詳細ページ
  */
 import Layout from '../../layouts/Layout.astro';
+import ImageDeleteModal from '../../components/ImageDeleteModal.svelte';
 
 export const prerender = false;
 
@@ -20,6 +21,9 @@ const { id } = Astro.params;
         <div class="loading">読み込み中...</div>
       </div>
     </div>
+
+    <!-- 削除モーダル -->
+    <ImageDeleteModal client:load id="delete-modal" />
   </main>
 </Layout>
 
@@ -49,6 +53,12 @@ const { id } = Astro.params;
           <div class="detail-card">
             <div class="detail-header">
               <h1>画像詳細</h1>
+              <button class="delete-btn" id="delete-btn" title="削除">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <div class="image-preview">
+              <img src="/${image.image_path}" alt="${image.file_name}" />
             </div>
             <div class="detail-body">
               <div class="detail-row">
@@ -86,6 +96,18 @@ const { id } = Astro.params;
             </div>
           </div>
         `;
+
+        // 削除ボタンのイベントリスナーを追加
+        const deleteBtn = document.getElementById('delete-btn');
+        deleteBtn?.addEventListener('click', () => {
+          const event = new CustomEvent('open-delete-modal', {
+            detail: {
+              imageId: image.id,
+              fileName: image.file_name,
+            },
+          });
+          window.dispatchEvent(event);
+        });
       })
       .catch((error) => {
         container.innerHTML = `
@@ -142,12 +164,52 @@ const { id } = Astro.params;
     background-color: #f5f5f5;
     padding: 1.5rem 2rem;
     border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
 
   :global(.detail-header h1) {
     margin: 0;
     font-size: 1.5rem;
     color: #333;
+  }
+
+  :global(.delete-btn) {
+    background: none;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: #666;
+    font-size: 1.25rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  :global(.delete-btn:hover) {
+    background: #ffebee;
+    color: #d32f2f;
+  }
+
+  :global(.image-preview) {
+    padding: 2rem;
+    background-color: #f9f9f9;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 300px;
+  }
+
+  :global(.image-preview img) {
+    max-width: 100%;
+    max-height: 500px;
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   }
 
   :global(.detail-body) {

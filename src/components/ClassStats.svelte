@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { imageUpdateStore } from '../lib/stores/images';
 
   interface ClassStat {
     class_name: string;
@@ -12,6 +13,9 @@
   let stats: ClassStat[] = [];
   let loading = true;
   let error = '';
+
+  // ストアの変更を監視して自動リロード
+  $: ($imageUpdateStore, fetchStats());
 
   async function fetchStats() {
     loading = true;
