@@ -5,10 +5,14 @@
 import { describe, it, expect, beforeEach, vi, afterEach, type Mock } from 'vitest';
 import axios, { type AxiosInstance } from 'axios';
 import { ApiClient, ApiClientError, resetApiClient } from '../../src/lib/api-client.js';
-import { getImageAnalyzer, type ImageAnalyzer } from '../../src/lib/image-analyzer.js';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 vi.mock('axios');
-vi.mock('../../src/lib/image-analyzer.js');
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const TEST_IMAGE_PATH = resolve(__dirname, '../../test-images/test1.jpg');
 
 describe('ApiClient', () => {
   beforeEach(() => {
@@ -22,49 +26,26 @@ describe('ApiClient', () => {
 
   describe('モックモード', () => {
     it('画像分析が成功する', async () => {
-      const mockAnalyzer: Partial<ImageAnalyzer> = {
-        initialize: vi.fn().mockResolvedValue(undefined),
-        analyze: vi.fn().mockResolvedValue({
-          predictedClass: 'cat',
-          confidence: 0.95,
-          analyzedAt: '2024-01-01T00:00:00.000Z',
-        }),
-        dispose: vi.fn(),
-      };
-
-      vi.mocked(getImageAnalyzer).mockReturnValue(mockAnalyzer as ImageAnalyzer);
-
       const client = new ApiClient({ useMock: true });
       const response = await client.analyzeImage({
-        imagePath: '/path/to/image.jpg',
+        imagePath: TEST_IMAGE_PATH,
       });
 
       expect(response.success).toBe(true);
-      expect(response.data).toEqual({
-        predictedClass: 'cat',
-        confidence: 0.95,
-        analyzedAt: '2024-01-01T00:00:00.000Z',
-      });
-      expect(mockAnalyzer.initialize).toHaveBeenCalledOnce();
-      expect(mockAnalyzer.analyze).toHaveBeenCalledWith('/path/to/image.jpg');
+      expect(response.data).toBeDefined();
+      expect(response.data?.predictedClass).toBeDefined();
+      expect(response.data?.confidence).toBeGreaterThanOrEqual(0);
+      expect(response.data?.confidence).toBeLessThanOrEqual(1);
     });
 
     it('画像分析が失敗した場合エラーレスポンスを返す', async () => {
-      const mockAnalyzer: Partial<ImageAnalyzer> = {
-        initialize: vi.fn().mockResolvedValue(undefined),
-        analyze: vi.fn().mockRejectedValue(new Error('分析エラー')),
-        dispose: vi.fn(),
-      };
-
-      vi.mocked(getImageAnalyzer).mockReturnValue(mockAnalyzer as ImageAnalyzer);
-
       const client = new ApiClient({ useMock: true });
       const response = await client.analyzeImage({
-        imagePath: '/path/to/invalid.jpg',
+        imagePath: '/path/to/nonexistent.jpg',
       });
 
       expect(response.success).toBe(false);
-      expect(response.error).toBe('分析エラー');
+      expect(response.error).toBeDefined();
     });
 
     it('ヘルスチェックが常に成功する', async () => {

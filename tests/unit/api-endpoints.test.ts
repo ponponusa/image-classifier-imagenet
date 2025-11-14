@@ -11,19 +11,19 @@ import { ImageAnalysisRepository } from '@/lib/repository';
 
 const TEST_DB_PATH = resolve(__dirname, '../../db/test-api-endpoints.db');
 
-// テスト用のデータベースパスを環境変数に設定
-process.env.DATABASE_PATH = TEST_DB_PATH;
-
 describe('API Endpoints', () => {
   let repository: ImageAnalysisRepository;
+  let db: ReturnType<typeof createDatabase>;
 
   beforeEach(async () => {
     // テスト用DBの初期化
     if (existsSync(TEST_DB_PATH)) {
       unlinkSync(TEST_DB_PATH);
     }
+    // 環境変数を設定してからinitializeDatabase
+    process.env.DATABASE_PATH = TEST_DB_PATH;
     initializeDatabase();
-    const db = createDatabase();
+    db = createDatabase();
     repository = new ImageAnalysisRepository(db);
 
     // Insert test data with explicit timestamps to ensure sorting works
@@ -58,11 +58,19 @@ describe('API Endpoints', () => {
   });
 
   afterEach(async () => {
-    const db = createDatabase();
-    await db.destroy();
+    // DBを確実に閉じてから削除
+    if (db) {
+      await db.destroy();
+    }
+    // 少し待ってからファイル削除
+    await new Promise((resolve) => setTimeout(resolve, 50));
     // テストDB削除
     if (existsSync(TEST_DB_PATH)) {
       unlinkSync(TEST_DB_PATH);
+    }
+    // 環境変数をクリア
+    if (process.env.DATABASE_PATH === TEST_DB_PATH) {
+      delete process.env.DATABASE_PATH;
     }
   });
 

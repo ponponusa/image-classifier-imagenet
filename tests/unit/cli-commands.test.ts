@@ -11,7 +11,7 @@ import { initializeDatabase } from '@/lib/database';
 
 const TEST_DB_PATH = resolve(__dirname, '../../db/test-cli-commands.db');
 const CLI_PATH = resolve(__dirname, '../../src/scripts/cli.ts');
-const TEST_IMAGE_PATH = resolve(__dirname, '../fixtures/test-image.jpg');
+const TEST_IMAGE_PATH = resolve(__dirname, '../../test-images/test1.jpg');
 
 /**
  * CLI コマンドを実行するヘルパー関数
@@ -34,20 +34,19 @@ describe('CLI Commands', () => {
     if (existsSync(TEST_DB_PATH)) {
       unlinkSync(TEST_DB_PATH);
     }
+    // 環境変数を設定してからinitializeDatabase
+    process.env.DATABASE_PATH = TEST_DB_PATH;
     initializeDatabase();
-
-    // テスト用画像ファイルの作成（1x1 JPEG）
-    const testImageBuffer = Buffer.from(
-      '/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCwAA7/2Q==',
-      'base64'
-    );
-    writeFileSync(TEST_IMAGE_PATH, testImageBuffer);
   });
 
   afterEach(() => {
-    // テストファイルのクリーンアップ
-    if (existsSync(TEST_IMAGE_PATH)) {
-      unlinkSync(TEST_IMAGE_PATH);
+    // テストDB削除
+    if (existsSync(TEST_DB_PATH)) {
+      unlinkSync(TEST_DB_PATH);
+    }
+    // 環境変数をクリア
+    if (process.env.DATABASE_PATH === TEST_DB_PATH) {
+      delete process.env.DATABASE_PATH;
     }
   });
 

@@ -17,6 +17,7 @@ export default defineConfig({
         singleFork: true, // 単一プロセスで順次実行
       },
     },
+    fileParallelism: false, // ファイル間の並列実行を無効化
     include: ['tests/**/*.{test,spec}.{js,ts}'],
     coverage: {
       provider: 'v8',

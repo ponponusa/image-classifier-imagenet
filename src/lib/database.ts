@@ -15,14 +15,23 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 /**
- * データベースファイルのパス（テスト時は環境変数で上書き可能）
+ * デフォルトのデータベースファイルのパス
  */
-const DB_PATH = process.env.DATABASE_PATH || resolve(__dirname, '../../db/main.db');
+const DEFAULT_DB_PATH = resolve(__dirname, '../../db/main.db');
 
 /**
  * スキーマファイルのパス
  */
 const SCHEMA_PATH = resolve(__dirname, '../../db/schema.sql');
+
+/**
+ * データベースファイルのパスを取得
+ *
+ * @returns {string} データベースファイルのパス
+ */
+function getDatabasePath(): string {
+  return process.env.DATABASE_PATH || DEFAULT_DB_PATH;
+}
 
 /**
  * データベース接続インスタンスを作成
@@ -31,7 +40,7 @@ const SCHEMA_PATH = resolve(__dirname, '../../db/schema.sql');
  */
 export function createDatabase(): Kysely<Database> {
   const dialect = new SqliteDialect({
-    database: new SQLite(DB_PATH),
+    database: new SQLite(getDatabasePath()),
   });
 
   return new Kysely<Database>({
@@ -46,7 +55,7 @@ export function createDatabase(): Kysely<Database> {
  * @returns {void}
  */
 export function initializeDatabase(): void {
-  const sqlite = new SQLite(DB_PATH);
+  const sqlite = new SQLite(getDatabasePath());
 
   try {
     const schema = readFileSync(SCHEMA_PATH, 'utf-8');
