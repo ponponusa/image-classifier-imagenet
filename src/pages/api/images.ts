@@ -1,0 +1,47 @@
+/**
+ * 画像一覧API
+ */
+
+import type { APIRoute } from 'astro';
+import { getRepository } from '../../lib/repository.js';
+
+export const GET: APIRoute = async ({ request }) => {
+  try {
+    const url = new URL(request.url);
+    const limit = parseInt(url.searchParams.get('limit') || '10');
+    const offset = parseInt(url.searchParams.get('offset') || '0');
+    const sortBy = (url.searchParams.get('sortBy') || 'id') as 'id' | 'analyzed_at' | 'confidence';
+    const order = (url.searchParams.get('order') || 'desc') as 'asc' | 'desc';
+
+    const repository = await getRepository();
+    const images = await repository.list({ limit, offset, sortBy, order });
+    const total = await repository.count();
+
+    return new Response(
+      JSON.stringify({
+        images,
+        total,
+        limit,
+        offset,
+      }),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+  } catch (error) {
+    return new Response(
+      JSON.stringify({
+        error: error instanceof Error ? error.message : '画像の取得に失敗しました',
+      }),
+      {
+        status: 500,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+  }
+};

@@ -1,0 +1,212 @@
+---
+/**
+ * 画像詳細ページ
+ */
+import Layout from '../../layouts/Layout.astro';
+
+const { id } = Astro.params;
+---
+
+<Layout title={`画像詳細 - ${id}`}>
+  <main>
+    <div class="container">
+      <div class="back-link">
+        <a href="/">← 一覧に戻る</a>
+      </div>
+
+      <div id="image-detail" data-id={id}>
+        <div class="loading">読み込み中...</div>
+      </div>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  interface ImageData {
+    id: number;
+    image_path: string;
+    file_name: string;
+    file_size: number | null;
+    predicted_class: string;
+    confidence: number;
+    analyzed_at: string;
+    created_at: string;
+  }
+
+  const container = document.getElementById('image-detail');
+  const id = container?.dataset.id;
+
+  if (id && container) {
+    fetch(`/api/images/${id}`)
+      .then((res) => {
+        if (!res.ok) throw new Error('画像が見つかりません');
+        return res.json();
+      })
+      .then((image: ImageData) => {
+        container.innerHTML = `
+          <div class="detail-card">
+            <div class="detail-header">
+              <h1>画像詳細</h1>
+            </div>
+            <div class="detail-body">
+              <div class="detail-row">
+                <span class="label">ID</span>
+                <span class="value">${image.id}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">ファイル名</span>
+                <span class="value">${image.file_name}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">画像パス</span>
+                <span class="value">${image.image_path}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">ファイルサイズ</span>
+                <span class="value">${image.file_size ? `${(image.file_size / 1024).toFixed(2)} KB` : 'N/A'}</span>
+              </div>
+              <div class="detail-row highlight">
+                <span class="label">予測クラス</span>
+                <span class="value class-badge">${image.predicted_class}</span>
+              </div>
+              <div class="detail-row highlight">
+                <span class="label">信頼度</span>
+                <span class="value confidence">${(image.confidence * 100).toFixed(2)}%</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">分析日時</span>
+                <span class="value">${new Date(image.analyzed_at).toLocaleString('ja-JP')}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">登録日時</span>
+                <span class="value">${new Date(image.created_at).toLocaleString('ja-JP')}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .catch((error) => {
+        container.innerHTML = `
+          <div class="error-card">
+            <p>${error.message}</p>
+          </div>
+        `;
+      });
+  }
+</script>
+
+<style>
+  main {
+    padding: 2rem 1rem;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  }
+
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .back-link {
+    margin-bottom: 1.5rem;
+  }
+
+  .back-link a {
+    color: white;
+    text-decoration: none;
+    font-size: 1rem;
+    transition: opacity 0.2s;
+  }
+
+  .back-link a:hover {
+    opacity: 0.8;
+  }
+
+  .loading {
+    text-align: center;
+    padding: 3rem;
+    color: white;
+    font-size: 1.125rem;
+  }
+
+  :global(.detail-card) {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+  }
+
+  :global(.detail-header) {
+    background-color: #f5f5f5;
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid #e0e0e0;
+  }
+
+  :global(.detail-header h1) {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #333;
+  }
+
+  :global(.detail-body) {
+    padding: 2rem;
+  }
+
+  :global(.detail-row) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  :global(.detail-row:last-child) {
+    border-bottom: none;
+  }
+
+  :global(.detail-row.highlight) {
+    background-color: #f9f9f9;
+    padding: 1rem 1.5rem;
+    margin: 0.5rem -1.5rem;
+    border-radius: 8px;
+  }
+
+  :global(.label) {
+    color: #666;
+    font-weight: 500;
+  }
+
+  :global(.value) {
+    color: #333;
+    font-weight: 600;
+  }
+
+  :global(.class-badge) {
+    background-color: #e3f2fd;
+    color: #1976d2;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 1.125rem;
+  }
+
+  :global(.confidence) {
+    color: #2e7d32;
+    font-size: 1.25rem;
+  }
+
+  :global(.error-card) {
+    background: white;
+    padding: 3rem;
+    border-radius: 12px;
+    text-align: center;
+    color: #d32f2f;
+  }
+
+  @media (max-width: 768px) {
+    :global(.detail-row) {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+  }
+</style>

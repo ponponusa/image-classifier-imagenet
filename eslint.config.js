@@ -35,6 +35,18 @@ export default [
   ...astroPlugin.configs.recommended,
   ...sveltePlugin.configs['flat/recommended'],
   {
+    files: ['**/*.svelte'],
+    languageOptions: {
+      parserOptions: {
+        parser: tsparser,
+        extraFileExtensions: ['.svelte'],
+      },
+      globals: {
+        ...globals.browser,
+      },
+    },
+  },
+  {
     ignores: ['dist/', '.astro/', 'node_modules/', 'db/*.db', 'pnpm-lock.yaml', '**/*.astro'],
   },
 ];

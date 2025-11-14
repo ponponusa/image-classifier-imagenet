@@ -5,11 +5,81 @@
  * @description 画像分析アプリケーションのメインページ
  */
 import Layout from '@layouts/Layout.astro';
+import ImageList from '../components/ImageList.svelte';
+import ClassStats from '../components/ClassStats.svelte';
 ---
 
-<Layout title="Image Analysis App">
+<Layout title="AI 画像分析システム">
   <main>
-    <h1>画像分析アプリケーション</h1>
-    <p>開発中...</p>
+    <div class="container">
+      <header class="page-header">
+        <h1>🤖 AI 画像分析システム</h1>
+        <p class="subtitle">画像を分析してクラスを自動判定します</p>
+      </header>
+
+      <section class="stats-section">
+        <ClassStats client:load />
+      </section>
+
+      <section class="list-section">
+        <ImageList client:load />
+      </section>
+    </div>
   </main>
 </Layout>
+
+<style>
+  main {
+    padding: 2rem 1rem;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .page-header {
+    text-align: center;
+    margin-bottom: 3rem;
+    color: white;
+  }
+
+  h1 {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  }
+
+  .subtitle {
+    font-size: 1.125rem;
+    opacity: 0.9;
+  }
+
+  .stats-section {
+    margin-bottom: 3rem;
+  }
+
+  .list-section {
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  @media (max-width: 768px) {
+    h1 {
+      font-size: 1.75rem;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+    }
+
+    .stats-section,
+    .list-section {
+      padding: 1rem;
+    }
+  }
+</style>
