@@ -26,6 +26,17 @@ const { id } = Astro.params;
 </Layout>
 
 <script>
+  interface ImageMetadata {
+    id: number;
+    image_analysis_id: number;
+    runtime: string;
+    model_name: string;
+    model_version: string | null;
+    processing_time_ms: number;
+    memory_usage_mb: number | null;
+    created_at: string;
+  }
+
   interface ImageData {
     id: number;
     image_path: string;
@@ -35,6 +46,7 @@ const { id } = Astro.params;
     confidence: number;
     analyzed_at: string;
     created_at: string;
+    metadata?: ImageMetadata | null;
   }
 
   const container = document.getElementById('image-detail');
@@ -47,6 +59,53 @@ const { id } = Astro.params;
         return res.json();
       })
       .then((image: ImageData) => {
+        const metadataHtml = image.metadata
+          ? `
+            <div class="metadata-section">
+              <h2>
+                <i class="fas fa-microchip"></i>
+                分析メタデータ
+              </h2>
+              <div class="detail-row">
+                <span class="label">ランタイム</span>
+                <span class="value">
+                  <span class="runtime-badge ${image.metadata.runtime === 'onnx' ? 'onnx' : 'tensorflow'}">
+                    ${image.metadata.runtime === 'onnx' ? 'ONNX Runtime' : 'TensorFlow'}
+                  </span>
+                </span>
+              </div>
+              <div class="detail-row">
+                <span class="label">モデル名</span>
+                <span class="value">${image.metadata.model_name}</span>
+              </div>
+              ${
+                image.metadata.model_version
+                  ? `
+              <div class="detail-row">
+                <span class="label">モデルバージョン</span>
+                <span class="value">${image.metadata.model_version}</span>
+              </div>
+              `
+                  : ''
+              }
+              <div class="detail-row">
+                <span class="label">処理時間</span>
+                <span class="value performance">${image.metadata.processing_time_ms}ms</span>
+              </div>
+              ${
+                image.metadata.memory_usage_mb !== null
+                  ? `
+              <div class="detail-row">
+                <span class="label">メモリ使用量</span>
+                <span class="value performance">${image.metadata.memory_usage_mb.toFixed(2)}MB</span>
+              </div>
+              `
+                  : ''
+              }
+            </div>
+          `
+          : '';
+
         container.innerHTML = `
           <div class="detail-card">
             <div class="detail-header">
@@ -64,6 +123,10 @@ const { id } = Astro.params;
               <img src="/${image.image_path}" alt="${image.file_name}" />
             </div>
             <div class="detail-body">
+              <h2>
+                <i class="fas fa-info-circle"></i>
+                基本情報
+              </h2>
               <div class="detail-row">
                 <span class="label">ID</span>
                 <span class="value">${image.id}</span>
@@ -97,6 +160,7 @@ const { id } = Astro.params;
                 <span class="value">${new Date(image.created_at).toLocaleString('ja-JP')}</span>
               </div>
             </div>
+            ${metadataHtml}
           </div>
         `;
 
@@ -244,6 +308,54 @@ const { id } = Astro.params;
 
   :global(.detail-body) {
     padding: 2rem;
+  }
+
+  :global(.detail-body h2),
+  :global(.metadata-section h2) {
+    font-size: 1.1rem;
+    color: #555;
+    margin: 0 0 1rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid #e0e0e0;
+  }
+
+  :global(.detail-body h2 i),
+  :global(.metadata-section h2 i) {
+    color: #1976d2;
+  }
+
+  :global(.metadata-section) {
+    padding: 2rem;
+    background: #f8f9fa;
+    border-top: 1px solid #e0e0e0;
+  }
+
+  :global(.runtime-badge) {
+    display: inline-block;
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  :global(.runtime-badge.tensorflow) {
+    background: linear-gradient(135deg, #ff6f00 0%, #ff8f00 100%);
+    color: white;
+  }
+
+  :global(.runtime-badge.onnx) {
+    background: linear-gradient(135deg, #00c853 0%, #00e676 100%);
+    color: white;
+  }
+
+  :global(.value.performance) {
+    color: #1976d2;
+    font-family: 'Courier New', monospace;
   }
 
   :global(.detail-row) {

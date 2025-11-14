@@ -12,14 +12,46 @@
   let analyzing = false;
   let error = '';
   let uploadProgress = 0;
-  let selectedAnalyzer: 'mock' | 'mobilenet' = 'mock';
+  let selectedAnalyzer:
+    | 'mock'
+    | 'mobilenet'
+    | 'mobilenet-v2'
+    | 'inception-v3'
+    | 'squeezenet-onnx'
+    | 'mobilenet-v2-onnx'
+    | 'resnet50-onnx' = 'mobilenet';
+  let analyzers: any[] = [];
   let analysisResult: {
     id: number;
     predicted_class: string;
     confidence: number;
+    analyzer?: {
+      type: string;
+      runtime: string;
+      model: string;
+    };
+    performance?: {
+      processingTime: string;
+      memoryUsage: string | null;
+    };
   } | null = null;
 
   onMount(() => {
+    // アナライザー一覧を取得
+    fetch('/api/analyzers')
+      .then((response) => {
+        if (response.ok) {
+          return response.json();
+        }
+        throw new Error('Failed to load analyzers');
+      })
+      .then((data) => {
+        analyzers = data.analyzers;
+      })
+      .catch((e) => {
+        console.error('Failed to load analyzers:', e);
+      });
+
     // カスタムイベントでモーダルを開く
     const handleOpenModal = () => {
       show = true;
@@ -114,6 +146,8 @@
         id: imageData.id,
         predicted_class: imageData.predicted_class,
         confidence: imageData.confidence,
+        analyzer: data.analyzer,
+        performance: data.performance,
       };
 
       // ストアを更新して他のコンポーネントに通知
@@ -183,6 +217,32 @@
                   {(analysisResult.confidence * 100).toFixed(2)}%
                 </span>
               </div>
+              {#if analysisResult.analyzer}
+                <div class="result-row">
+                  <span class="result-label">モデル</span>
+                  <span class="result-value">
+                    <span
+                      class="runtime-badge"
+                      class:onnx={analysisResult.analyzer.runtime === 'onnx'}
+                    >
+                      {analysisResult.analyzer.runtime === 'onnx' ? 'ONNX' : 'TensorFlow'}
+                    </span>
+                    {analysisResult.analyzer.model}
+                  </span>
+                </div>
+              {/if}
+              {#if analysisResult.performance}
+                <div class="result-row">
+                  <span class="result-label">処理時間</span>
+                  <span class="result-value">{analysisResult.performance.processingTime}</span>
+                </div>
+                {#if analysisResult.performance.memoryUsage}
+                  <div class="result-row">
+                    <span class="result-label">メモリ使用量</span>
+                    <span class="result-value">{analysisResult.performance.memoryUsage}</span>
+                  </div>
+                {/if}
+              {/if}
             </div>
           </div>
         {:else if uploading || analyzing}
@@ -242,18 +302,53 @@
               分析モデル
             </label>
             <select id="analyzer" bind:value={selectedAnalyzer}>
-              <option value="mock">Mock（高速・開発用）</option>
-              <option value="mobilenet">MobileNet（高精度・本番用）</option>
-            </select>
-            <p class="analyzer-description">
-              {#if selectedAnalyzer === 'mock'}
-                <i class="fas fa-info-circle"></i>
-                決定論的なハッシュベース分類器（テスト用）
+              {#if analyzers.length > 0}
+                <optgroup label="TensorFlow">
+                  {#each analyzers.filter((a) => a.runtime === 'tensorflow') as analyzer}
+                    <option value={analyzer.type}>
+                      {analyzer.name} - {analyzer.performance === 'fast'
+                        ? '⚡高速'
+                        : analyzer.performance === 'medium'
+                          ? '⚖️中速'
+                          : '🐢低速'} / {analyzer.accuracy === 'high'
+                        ? '🎯高精度'
+                        : analyzer.accuracy === 'medium'
+                          ? '🎯中精度'
+                          : '🎯低精度'}
+                    </option>
+                  {/each}
+                </optgroup>
+                <optgroup label="ONNX Runtime">
+                  {#each analyzers.filter((a) => a.runtime === 'onnx') as analyzer}
+                    <option value={analyzer.type}>
+                      {analyzer.name} - {analyzer.performance === 'fast'
+                        ? '⚡高速'
+                        : analyzer.performance === 'medium'
+                          ? '⚖️中速'
+                          : '🐢低速'} / {analyzer.accuracy === 'high'
+                        ? '🎯高精度'
+                        : analyzer.accuracy === 'medium'
+                          ? '🎯中精度'
+                          : '🎯低精度'}
+                    </option>
+                  {/each}
+                </optgroup>
               {:else}
-                <i class="fas fa-info-circle"></i>
-                TensorFlow.js MobileNet（ImageNet事前学習済み、1000クラス対応）
+                <option value="mobilenet">MobileNet V3（読み込み中...）</option>
               {/if}
-            </p>
+            </select>
+            {#if analyzers.length > 0}
+              {@const currentAnalyzer = analyzers.find((a) => a.type === selectedAnalyzer)}
+              {#if currentAnalyzer}
+                <p class="analyzer-description">
+                  <i class="fas fa-info-circle"></i>
+                  <strong
+                    >{currentAnalyzer.runtime === 'tensorflow' ? 'TensorFlow' : 'ONNX'}:</strong
+                  >
+                  {currentAnalyzer.description}
+                </p>
+              {/if}
+            {/if}
           </div>
         {/if}
       </div>
@@ -657,5 +752,30 @@
 
   .btn-primary:hover:not(:disabled) {
     background: #1565c0;
+  }
+
+  .runtime-badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    background: #1976d2;
+    color: white;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-right: 0.5rem;
+  }
+
+  .runtime-badge.onnx {
+    background: #4caf50;
+  }
+
+  .analyzer-select optgroup {
+    font-weight: 600;
+    color: #333;
+  }
+
+  .analyzer-select option {
+    padding: 0.5rem;
+    font-size: 0.875rem;
   }
 </style>

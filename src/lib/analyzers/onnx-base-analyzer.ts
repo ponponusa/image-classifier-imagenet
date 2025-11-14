@@ -14,7 +14,7 @@ import {
 } from './base-analyzer.js';
 import { validateImagePath, isSupportedImageFormat } from '../utils/image-preprocessor.js';
 import { createWriteStream } from 'fs';
-import { mkdir, access } from 'fs/promises';
+import { mkdir, access, readFile } from 'fs/promises';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -24,23 +24,30 @@ const __dirname = dirname(__filename);
 // モデルキャッシュディレクトリ
 const MODELS_DIR = join(__dirname, '../../../.models');
 
+// GPU警告を抑制
+ort.env.logLevel = 'error';
+
 /**
- * ImageNet クラスラベル（簡易版 - 最初の10クラス）
- * 実際のプロジェクトでは、全1000クラスのラベルファイルを別途用意することを推奨
+ * ImageNet クラスラベルを読み込み
  */
-const IMAGENET_CLASSES: Record<number, string> = {
-  0: 'tench',
-  1: 'goldfish',
-  2: 'great white shark',
-  3: 'tiger shark',
-  4: 'hammerhead',
-  5: 'electric ray',
-  6: 'stingray',
-  7: 'cock',
-  8: 'hen',
-  9: 'ostrich',
-  // ... 実際には1000クラス必要
-};
+let IMAGENET_LABELS: string[] = [];
+
+async function loadImageNetLabels(): Promise<string[]> {
+  if (IMAGENET_LABELS.length > 0) {
+    return IMAGENET_LABELS;
+  }
+
+  try {
+    const labelsPath = join(__dirname, 'imagenet-labels.json');
+    const data = await readFile(labelsPath, 'utf-8');
+    IMAGENET_LABELS = JSON.parse(data);
+    return IMAGENET_LABELS;
+  } catch {
+    console.warn('ImageNetラベルの読み込みに失敗しました。デフォルトラベルを使用します。');
+    // フォールバック: インデックスベースのラベル
+    return Array.from({ length: 1000 }, (_, i) => `class_${i}`);
+  }
+}
 
 /**
  * ONNX モデル設定
@@ -277,8 +284,9 @@ export abstract class OnnxBaseAnalyzer extends BaseAnalyzer {
       }
 
       // クラス名を取得
+      const labels = await loadImageNetLabels();
       const topPredictions = topIndices.map((idx, i) => ({
-        class: IMAGENET_CLASSES[idx] || `class_${idx}`,
+        class: labels[idx] || `class_${idx}`,
         confidence: Math.round(topProbs[i] * 100) / 100,
       }));
 
