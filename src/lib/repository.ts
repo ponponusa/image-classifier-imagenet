@@ -269,8 +269,11 @@ export class ImageAnalysisRepository {
 
     let query = this.db.selectFrom('ai_analysis_log').selectAll();
 
-    // ソート
-    query = query.orderBy(sortBy, order);
+    // ソート（ai_analysis_logテーブルの有効なカラムのみ）
+    // analyzed_atはimage_analysisテーブルのカラムなので、idにフォールバック
+    type AiLogColumn = keyof import('./types/database.js').AiAnalysisLogTable;
+    const validSortBy: AiLogColumn = sortBy === 'analyzed_at' ? 'id' : (sortBy as AiLogColumn);
+    query = query.orderBy(validSortBy, order);
 
     // ページネーション
     query = query.limit(limit).offset(offset);
