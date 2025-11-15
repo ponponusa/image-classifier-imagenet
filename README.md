@@ -141,20 +141,27 @@ docker compose exec app pnpm test
 
 #### 開発環境と本番環境の違い
 
-| 項目                | 開発環境               | 本番環境                           |
-| ------------------- | ---------------------- | ---------------------------------- |
-| **Dockerファイル**  | `Dockerfile`           | `Dockerfile.prod`                  |
-| **Composeファイル** | `docker-compose.yml`   | `docker-compose.prod.yml`          |
-| **イメージ名**      | `image-classifier-imagenet-dev` | `image-classifier-imagenet-prod`            |
-| **コンテナ名**      | `image-classifier-imagenet-dev` | `image-classifier-imagenet-prod`            |
-| **イメージサイズ**  | 約5.2GB                | 約5.2GB                            |
-| **最適化**          | ビルドツール保持       | ビルドツール削除・キャッシュクリア |
-| **ホットリロード**  | ✅ 対応（開発モード）  | ❌ 非対応（プレビューモード）      |
-| **デバッグツール**  | ✅ 含まれる            | ✅ 含まれる                        |
-| **起動モード**      | `pnpm dev`             | `pnpm preview`                     |
-| **用途**            | ローカル開発・テスト   | 本番デプロイ・ステージング確認     |
+| 項目                 | 開発環境               | 本番環境                           |
+| -------------------- | ---------------------- | ---------------------------------- |
+| **Dockerファイル**   | `Dockerfile`           | `Dockerfile.prod`                  |
+| **Composeファイル**  | `docker-compose.yml`   | `docker-compose.prod.yml`          |
+| **イメージ名**       | `image-classifier-imagenet-dev` | `image-classifier-imagenet-prod`            |
+| **コンテナ名**       | `image-classifier-imagenet-dev` | `image-classifier-imagenet-prod`            |
+| **イメージサイズ**   | 約5.2GB                | 約5.2GB                            |
+| **最適化**           | ビルドツール保持       | ビルドツール削除・キャッシュクリア |
+| **ホットリロード**   | ✅ 対応（開発モード）  | ❌ 非対応（プレビューモード）      |
+| **デバッグツール**   | ✅ 含まれる            | ✅ 含まれる                        |
+| **起動モード**       | `pnpm dev`             | `pnpm preview`                     |
+| **用途**             | ローカル開発・テスト   | 本番デプロイ・ステージング確認     |
+| **ボリューム**       | ホストマウント         | 専用ボリューム（永続化）           |
+| **データベース**     | `./db` (ホスト)        | `db-data` ボリューム               |
+| **アップロード画像** | `./public/uploads`     | `uploads-data` ボリューム          |
 
-> **Note:** 本番環境は開発環境と同じ依存関係を保持しつつ、ビルド後に不要なツール（Python、make、g++など）を削除してクリーンアップしています。
+> **Note:**
+>
+> - 本番環境は開発環境と同じ依存関係を保持しつつ、ビルド後に不要なツール（Python、make、g++など）を削除してクリーンアップしています。
+> - 本番環境ではアップロードされた画像を専用ボリュームで管理し、`public/uploads`と`dist/client/uploads`の両方にマウントすることで、Astroのビルド済み環境でも正しく配信されます。
+> - データベースは`main.db`を使用し、環境変数`DATABASE_PATH`で指定されています。
 
 #### 簡単起動スクリプト
 
@@ -580,6 +587,45 @@ image-classifier-imagenet/
 - ✅ GPU加速対応（環境により）
 
 ## トラブルシューティング
+
+### 本番環境で画像が404エラーになる
+
+本番環境（`docker-compose.prod.yml`）でアップロードした画像が表示されない場合、ボリューム設定を確認してください。
+
+**原因**: Astroのビルド済み環境では静的ファイルが`dist/client/`から配信されるため、実行時にアップロードされた画像が見つからない。
+
+**解決策**: `uploads-data`ボリュームを`public/uploads`と`dist/client/uploads`の両方にマウント（v2.0以降で対応済み）
+
+```yaml
+volumes:
+  - uploads-data:/app/public/uploads
+  - uploads-data:/app/dist/client/uploads
+```
+
+### 統計情報APIが空のデータを返す
+
+`/api/classes`が`{"classes":[]}`を返す場合、以下を確認してください：
+
+1. **データベースパスの確認**: 環境変数`DATABASE_PATH`が正しく設定されているか
+
+   ```bash
+   # docker-compose.prod.yml
+   environment:
+     - DATABASE_PATH=/app/db/main.db  # main.db を使用
+   ```
+
+2. **APIエンドポイントの動的レンダリング**: `prerender = false`が設定されているか
+
+   ```typescript
+   // src/pages/api/classes.ts
+   export const prerender = false;
+   ```
+
+3. **データベース初期化**: コンテナ起動後にデータベースが初期化されているか
+
+   ```bash
+   docker compose -f docker-compose.prod.yml exec app pnpm db:init
+   ```
 
 ### Windows PowerShellでの日本語文字化け
 
