@@ -125,8 +125,8 @@
     <div class="header-controls">
       <!-- モード選択ドロップダウン -->
       <select bind:value={displayMode} class="mode-select">
-        <option value="extended">Extended</option>
-        <option value="assignment">Assignment</option>
+        <option value="extended">拡張モード</option>
+        <option value="assignment">課題モード</option>
       </select>
 
       <!-- View Toggle (Assignmentモードでは非活性) -->
