@@ -1,6 +1,9 @@
 <script lang="ts">
   export let showBackButton: boolean = false;
 
+  // 開発環境かどうかを判定
+  const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
+
   function handleReload() {
     window.location.reload();
   }
@@ -26,6 +29,9 @@
       <a href="/" class="logo-link">
         <img src="/images/logo.png" alt="Logo" class="logo" />
         <span class="title">Assignment</span>
+        {#if isDev}
+          <span class="dev-badge">DEV</span>
+        {/if}
       </a>
     </div>
     <div class="header-right">
@@ -109,6 +115,32 @@
     font-size: 1.25rem;
     font-weight: 600;
     color: #333;
+  }
+
+  .dev-badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    color: white;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    border-radius: 4px;
+    margin-left: 0.5rem;
+    box-shadow: 0 2px 4px rgba(238, 90, 111, 0.3);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.9;
+      transform: scale(1.05);
+    }
   }
 
   .header-right {
