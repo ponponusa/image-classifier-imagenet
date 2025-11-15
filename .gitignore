@@ -103,6 +103,9 @@ db/main.db
 *.sqlite
 *.sqlite3
 
+# Uploaded images
+public/uploads/
+
 # ONNX Models cache
 .models/
 
