@@ -139,23 +139,40 @@ docker compose exec app pnpm cli register --image test-images/cat.jpg
 docker compose exec app pnpm test
 ```
 
+#### 開発環境と本番環境の違い
+
+| 項目                | 開発環境              | 本番環境                           |
+| ------------------- | --------------------- | ---------------------------------- |
+| **Dockerファイル**  | `Dockerfile`          | `Dockerfile.prod`                  |
+| **Composeファイル** | `docker-compose.yml`  | `docker-compose.prod.yml`          |
+| **イメージサイズ**  | 約5.2GB               | 約5.2GB                            |
+| **最適化**          | ビルドツール保持      | ビルドツール削除・キャッシュクリア |
+| **ホットリロード**  | ✅ 対応（開発モード） | ❌ 非対応（プレビューモード）      |
+| **デバッグツール**  | ✅ 含まれる           | ✅ 含まれる                        |
+| **起動モード**      | `pnpm dev`            | `pnpm preview`                     |
+| **用途**            | ローカル開発・テスト  | 本番デプロイ・ステージング確認     |
+
+> **Note:** 本番環境は開発環境と同じ依存関係を保持しつつ、ビルド後に不要なツール（Python、make、g++など）を削除してクリーンアップしています。
+
 #### Docker コマンド一覧
 
+##### 開発環境（docker-compose.yml）
+
 ```bash
-# 開発モード: コンテナをビルド・起動
+# コンテナをビルド・起動
 docker compose up -d
 
-# ログを表示
+# ビルドから実行
+docker compose up -d --build
+
+# ログを表示（リアルタイム）
 docker compose logs -f
 
 # コンテナを停止
 docker compose down
 
-# コンテナを完全削除（データベース含む）
+# コンテナを完全削除（データベース・ボリューム含む）
 docker compose down -v
-
-# 本番モード: 最適化されたイメージでビルド・起動
-docker compose -f docker-compose.prod.yml up -d
 
 # コンテナ内でシェルを実行
 docker compose exec app sh
@@ -165,6 +182,31 @@ docker compose exec app pnpm db:init
 
 # AI分析ログにサンプルデータを挿入（課題モードのテスト用）
 docker compose exec app pnpm db:seed-ai-log
+```
+
+##### 本番環境（docker-compose.prod.yml）
+
+```bash
+# 本番イメージをビルド・起動
+docker compose -f docker-compose.prod.yml up -d --build
+
+# 起動のみ（イメージビルド済みの場合）
+docker compose -f docker-compose.prod.yml up -d
+
+# ログを表示
+docker compose -f docker-compose.prod.yml logs -f
+
+# コンテナを停止
+docker compose -f docker-compose.prod.yml down
+
+# コンテナを完全削除（データベース含む）
+docker compose -f docker-compose.prod.yml down -v
+
+# コンテナの状態確認
+docker compose -f docker-compose.prod.yml ps
+
+# イメージサイズを確認
+docker images image-classifier-imagenet
 ```
 
 #### Docker環境の利点
