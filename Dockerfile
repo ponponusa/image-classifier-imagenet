@@ -31,15 +31,15 @@ RUN npm rebuild @tensorflow/tfjs-node --build-from-source || true
 # アプリケーションのソースコードをコピー
 COPY . .
 
+# エントリーポイントスクリプトを設定
+RUN chmod +x docker-entrypoint.sh
+
 # データベースディレクトリを作成
 RUN mkdir -p db public/uploads models
-
-# 環境変数を設定してデータベースを初期化
-ENV DATABASE_PATH=/app/db/analysis.db
-RUN pnpm db:init
 
 # ポート4321を公開
 EXPOSE 4321
 
-# 開発サーバーを起動
+# エントリーポイントとコマンドを設定
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
 CMD ["pnpm", "dev", "--host", "0.0.0.0"]
