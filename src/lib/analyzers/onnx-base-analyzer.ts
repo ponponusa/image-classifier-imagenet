@@ -14,9 +14,10 @@ import {
 } from './base-analyzer.js';
 import { validateImagePath, isSupportedImageFormat } from '../utils/image-preprocessor.js';
 import { createWriteStream } from 'fs';
-import { mkdir, access, readFile } from 'fs/promises';
+import { mkdir, access } from 'fs/promises';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import imageNetLabelsData from './imagenet-labels.json';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -38,9 +39,8 @@ async function loadImageNetLabels(): Promise<string[]> {
   }
 
   try {
-    const labelsPath = join(__dirname, 'imagenet-labels.json');
-    const data = await readFile(labelsPath, 'utf-8');
-    IMAGENET_LABELS = JSON.parse(data);
+    // ビルド時にバンドルされたJSONデータを使用
+    IMAGENET_LABELS = imageNetLabelsData as string[];
     return IMAGENET_LABELS;
   } catch {
     console.warn('ImageNetラベルの読み込みに失敗しました。デフォルトラベルを使用します。');
