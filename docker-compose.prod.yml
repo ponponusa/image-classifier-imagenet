@@ -9,12 +9,13 @@ services:
       - '4321:4321'
     volumes:
       - db-data:/app/db
-      - ./public/uploads:/app/public/uploads
+      - uploads-data:/app/public/uploads
+      - uploads-data:/app/dist/client/uploads
       - ./models:/app/models
     environment:
       - NODE_ENV=production
       - ANALYZER_TYPE=mobilenet
-      - DATABASE_PATH=/app/db/analysis.db
+      - DATABASE_PATH=/app/db/main.db
       - LOG_LEVEL=info
     restart: always
     networks:
@@ -26,4 +27,6 @@ networks:
 
 volumes:
   db-data:
+    driver: local
+  uploads-data:
     driver: local
