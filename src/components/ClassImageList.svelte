@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { imageUpdateStore } from '../lib/stores/images';
 
   export let className: string;
 
@@ -19,6 +20,13 @@
   let error = '';
   let totalCount = 0;
   let viewMode: 'table' | 'thumbnail' = 'table';
+
+  // ストアの変更を監視して自動リロード
+  $: {
+    if ($imageUpdateStore.counter > 0) {
+      fetchImages();
+    }
+  }
 
   async function fetchImages() {
     loading = true;
