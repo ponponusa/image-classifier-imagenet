@@ -5,6 +5,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.svelte';
 import ClassImageList from '../../components/ClassImageList.svelte';
+import ScrollToTop from '../../components/ScrollToTop.svelte';
 
 export const prerender = false;
 
@@ -23,6 +24,9 @@ if (!className) {
         <ClassImageList className={className} client:load />
       </div>
     </div>
+
+    <!-- ページトップに戻るボタン -->
+    <ScrollToTop client:load />
   </main>
 </Layout>
 

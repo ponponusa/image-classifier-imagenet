@@ -1,32 +1,15 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-
-  let visible = false;
-
   function scrollToTop() {
     window.scrollTo({
       top: 0,
       behavior: 'smooth',
     });
   }
-
-  function handleScroll() {
-    visible = window.scrollY > 300;
-  }
-
-  onMount(() => {
-    window.addEventListener('scroll', handleScroll);
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
-  });
 </script>
 
-{#if visible}
-  <button class="scroll-to-top" on:click={scrollToTop} title="ページトップへ戻る">
-    <i class="fas fa-chevron-up"></i>
-  </button>
-{/if}
+<button class="scroll-to-top" on:click={scrollToTop} title="ページトップへ戻る">
+  <i class="fas fa-chevron-up"></i>
+</button>
 
 <style>
   .scroll-to-top {

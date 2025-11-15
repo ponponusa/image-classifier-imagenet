@@ -5,6 +5,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.svelte';
 import ImageDeleteModal from '../../components/ImageDeleteModal.svelte';
+import ScrollToTop from '../../components/ScrollToTop.svelte';
 
 export const prerender = false;
 
@@ -22,6 +23,9 @@ const { id } = Astro.params;
 
     <!-- 削除モーダル -->
     <ImageDeleteModal client:load imageId={id ? parseInt(id) : undefined} />
+
+    <!-- ページトップに戻るボタン -->
+    <ScrollToTop client:load />
   </main>
 </Layout>
 
