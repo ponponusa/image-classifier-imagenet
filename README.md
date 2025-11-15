@@ -2,6 +2,32 @@
 
 TensorFlow.js と ONNX Runtime を使用した高性能画像分類アプリケーション。課題仕様準拠のシンプルモードと、7種類のモデルを選択できる拡張モードを提供します。
 
+## Web UI イメージ
+
+<p align="center">
+  <span style="display: inline-block; margin: 0 10px; text-align: center;">
+    <a href="docs/images/dashboard.png">
+      <img src="docs/images/dashboard.png" alt="ダッシュボード画面" height="200" />
+    </a>
+    <br/>
+    <em style="font-size:10px;">ダッシュボード画面</em>
+  </span>
+  <span style="display: inline-block; margin: 0 10px; text-align: center;">
+    <a href="docs/images/upload.png">
+      <img src="docs/images/upload.png" alt="画像アップロード画面" height="200" />
+    </a>
+    <br/>
+    <em style="font-size:10px;">画像アップロード画面（デュアルモード対応）</em>
+  </span>
+  <span style="display: inline-block; margin: 0 10px; text-align: center;">
+    <a href="docs/images/detail.png">
+      <img src="docs/images/detail.png" alt="画像詳細画面" height="200" />
+    </a>
+    <br/>
+    <em style="font-size:10px;">画像詳細画面（メタデータ表示）</em>
+  </span>
+</p>
+
 ## このリポジトリについて
 
 > これは、[会社名削除]の技術課題「画像分析アプリケーションの開発」に対する解答コードです。
