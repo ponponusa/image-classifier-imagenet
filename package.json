@@ -14,6 +14,7 @@
     "astro": "astro",
     "cli": "tsx src/scripts/cli.ts",
     "db:init": "tsx src/scripts/init-db.ts",
+    "db:seed-ai-log": "tsx src/scripts/seed-ai-log.ts",
     "postinstall": "npm rebuild @tensorflow/tfjs-node --build-from-source || true",
     "test": "vitest",
     "test:ui": "vitest --ui",

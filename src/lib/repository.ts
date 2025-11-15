@@ -255,6 +255,42 @@ export class ImageAnalysisRepository {
 
     return { image, metadata };
   }
+
+  /**
+   * AI分析ログを取得（課題モード用）
+   *
+   * @param {ListImagesOptions} options リスト取得オプション
+   * @returns {Promise<Selectable<AiAnalysisLogTable>[]>} AI分析ログリスト
+   */
+  async listAiAnalysisLog(
+    options: ListImagesOptions = {}
+  ): Promise<Selectable<import('./types/database.js').AiAnalysisLogTable>[]> {
+    const { limit = 10, offset = 0, sortBy = 'id', order = 'desc' } = options;
+
+    let query = this.db.selectFrom('ai_analysis_log').selectAll();
+
+    // ソート
+    query = query.orderBy(sortBy, order);
+
+    // ページネーション
+    query = query.limit(limit).offset(offset);
+
+    return await query.execute();
+  }
+
+  /**
+   * AI分析ログの件数を取得
+   *
+   * @returns {Promise<number>} AI分析ログの総数
+   */
+  async countAiAnalysisLog(): Promise<number> {
+    const result = await this.db
+      .selectFrom('ai_analysis_log')
+      .select(({ fn }) => fn.count<number>('id').as('count'))
+      .executeTakeFirst();
+
+    return result?.count || 0;
+  }
 }
 
 /**

@@ -185,8 +185,8 @@
         };
       }
 
-      // ストアを更新して他のコンポーネントに通知
-      imageUpdateStore.notifyAdded();
+      // ストアを更新して他のコンポーネントに通知（モード情報付き）
+      imageUpdateStore.notifyAdded(mode);
 
       analyzing = false;
     } catch (e) {
@@ -205,6 +205,8 @@
     analyzing = false;
     uploadProgress = 0;
     analysisResult = null;
+    // モード情報をクリア
+    imageUpdateStore.clearMode();
     dispatch('close');
   }
 

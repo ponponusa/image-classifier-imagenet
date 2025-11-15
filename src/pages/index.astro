@@ -9,6 +9,7 @@ import Header from '../components/Header.svelte';
 import ImageList from '../components/ImageList.svelte';
 import ClassStats from '../components/ClassStats.svelte';
 import ImageUploadModal from '../components/ImageUploadModal.svelte';
+import ScrollToTop from '../components/ScrollToTop.svelte';
 ---
 
 <Layout title="AI 画像分析システム">
@@ -28,6 +29,9 @@ import ImageUploadModal from '../components/ImageUploadModal.svelte';
 
     <!-- アップロードモーダル -->
     <ImageUploadModal client:load />
+
+    <!-- ページトップに戻るボタン -->
+    <ScrollToTop client:load />
   </main>
 </Layout>
 
