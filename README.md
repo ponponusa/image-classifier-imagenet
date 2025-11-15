@@ -162,6 +162,7 @@ docker compose exec app pnpm test
 > - 本番環境は開発環境と同じ依存関係を保持しつつ、ビルド後に不要なツール（Python、make、g++など）を削除してクリーンアップしています。
 > - 本番環境ではアップロードされた画像を専用ボリュームで管理し、`public/uploads`と`dist/client/uploads`の両方にマウントすることで、Astroのビルド済み環境でも正しく配信されます。
 > - データベースは`main.db`を使用し、環境変数`DATABASE_PATH`で指定されています。
+> - **データベース自動初期化**: 両環境ともエントリーポイントスクリプト（`docker-entrypoint.sh`）により、初回起動時に自動的にデータベースが作成されます。手動での`pnpm db:init`実行は不要です。
 
 #### 簡単起動スクリプト
 
@@ -208,7 +209,7 @@ docker compose down -v
 # コンテナ内でシェルを実行
 docker compose exec app sh
 
-# データベースを再初期化
+# データベースを再初期化（通常は不要、初回起動時に自動作成される）
 docker compose exec app pnpm db:init
 
 # AI分析ログにサンプルデータを挿入（課題モードのテスト用）
@@ -245,6 +246,7 @@ docker images image-classifier-imagenet
 - ✅ Node.js、pnpm、ビルドツールなどの環境構築が不要
 - ✅ Windows/Mac/Linuxで完全に同一の環境
 - ✅ ネイティブモジュール（better-sqlite3, TensorFlow.js）が自動ビルド
+- ✅ **データベース自動初期化**（初回起動時に自動作成）
 - ✅ ホットリロード対応（ソースコード変更が即座に反映）
 - ✅ ポータブル（コンテナごと移動可能）
 - ✅ クリーンな環境（ホストマシンを汚さない）
@@ -621,11 +623,18 @@ volumes:
    export const prerender = false;
    ```
 
-3. **データベース初期化**: コンテナ起動後にデータベースが初期化されているか
+3. **データベース自動初期化の確認**: 初回起動時にログを確認
 
    ```bash
-   docker compose -f docker-compose.prod.yml exec app pnpm db:init
+   # 起動ログでDB初期化メッセージを確認
+   docker compose -f docker-compose.prod.yml logs app | grep -i database
+
+   # 出力例:
+   # Database not found at /app/db/main.db. Initializing database...
+   # Database initialized successfully.
    ```
+
+   **Note:** 通常は自動初期化されるため手動での`pnpm db:init`実行は不要です。問題がある場合のみ手動で実行してください。
 
 ### Windows PowerShellでの日本語文字化け
 
