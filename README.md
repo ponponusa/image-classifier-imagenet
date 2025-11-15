@@ -4,29 +4,31 @@ TensorFlow.js と ONNX Runtime を使用した高性能画像分類アプリケ�
 
 ## Web UI イメージ
 
-<p align="center">
-  <span style="display: inline-block; margin: 0 10px; text-align: center;">
-    <a href="docs/images/dashboard.png">
-      <img src="docs/images/dashboard.png" alt="ダッシュボード画面" height="200" />
-    </a>
-    <br/>
-    <em style="font-size:10px;">ダッシュボード画面</em>
-  </span>
-  <span style="display: inline-block; margin: 0 10px; text-align: center;">
-    <a href="docs/images/upload.png">
-      <img src="docs/images/upload.png" alt="画像アップロード画面" height="200" />
-    </a>
-    <br/>
-    <em style="font-size:10px;">画像アップロード画面（デュアルモード対応）</em>
-  </span>
-  <span style="display: inline-block; margin: 0 10px; text-align: center;">
-    <a href="docs/images/detail.png">
-      <img src="docs/images/detail.png" alt="画像詳細画面" height="200" />
-    </a>
-    <br/>
-    <em style="font-size:10px;">画像詳細画面（メタデータ表示）</em>
-  </span>
-</p>
+<table align="center">
+  <tr>
+    <td align="center">
+      <a href="docs/images/dashboard.png">
+        <img src="docs/images/dashboard.png" alt="ダッシュボード画面" height="200" />
+      </a>
+      <br/>
+      <sub>ダッシュボード画面</sub>
+    </td>
+    <td align="center">
+      <a href="docs/images/upload.png">
+        <img src="docs/images/upload.png" alt="画像アップロード画面" height="200" />
+      </a>
+      <br/>
+      <sub>画像アップロード画面（デュアルモード対応）</sub>
+    </td>
+    <td align="center">
+      <a href="docs/images/detail.png">
+        <img src="docs/images/detail.png" alt="画像詳細画面" height="200" />
+      </a>
+      <br/>
+      <sub>画像詳細画面（メタデータ表示）</sub>
+    </td>
+  </tr>
+</table>
 
 ## このリポジトリについて
 
