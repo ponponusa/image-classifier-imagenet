@@ -1,0 +1,34 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: image-classifier-imagenet-app
+    ports:
+      - '4321:4321'
+    volumes:
+      # ソースコードをマウント（ホットリロード対応）
+      - ./src:/app/src
+      - ./public/images:/app/public/images
+      - ./public/uploads:/app/public/uploads
+      - ./models:/app/models
+      # データベースは名前付きボリュームで永続化（ホストとは分離）
+      - db-data:/app/db
+      # node_modulesはコンテナ内のものを使用（ホストと混在させない）
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - ANALYZER_TYPE=mobilenet
+      - DATABASE_PATH=/app/db/analysis.db
+      - LOG_LEVEL=info
+    restart: unless-stopped
+    networks:
+      - image-classifier-network
+
+networks:
+  image-classifier-network:
+    driver: bridge
+
+volumes:
+  db-data:
+    driver: local

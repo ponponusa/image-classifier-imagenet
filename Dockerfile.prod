@@ -1,0 +1,67 @@
+# マルチステージビルド: ビルドステージ
+FROM node:20-slim AS builder
+
+WORKDIR /app
+
+# ビルドツールをインストール
+RUN apt-get update && apt-get install -y \
+    python3 \
+    make \
+    g++ \
+    libcairo2-dev \
+    libjpeg-dev \
+    libpango1.0-dev \
+    libgif-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# pnpmをインストール
+RUN npm install -g pnpm@9
+
+# 依存関係をインストール
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+# ネイティブモジュールを再ビルド
+RUN npm rebuild better-sqlite3
+RUN npm rebuild @tensorflow/tfjs-node --build-from-source || true
+
+# ソースコードをコピー
+COPY . .
+
+# データベースを初期化
+RUN mkdir -p db
+RUN pnpm db:init
+
+# 本番ビルド
+RUN pnpm build
+
+# 本番ステージ
+FROM node:20-slim
+
+WORKDIR /app
+
+# 本番環境用の軽量ランタイムのみインストール
+RUN apt-get update && apt-get install -y \
+    python3 \
+    make \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+# pnpmをインストール
+RUN npm install -g pnpm@9
+
+# ビルド成果物をコピー
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/db ./db
+COPY --from=builder /app/public ./public
+
+# ディレクトリを作成
+RUN mkdir -p models
+
+# ポート4321を公開
+EXPOSE 4321
+
+# 本番サーバーを起動
+CMD ["pnpm", "preview", "--host", "0.0.0.0"]

@@ -1,0 +1,45 @@
+# Node modules
+node_modules
+.pnpm-store
+
+# ビルド成果物
+dist
+.astro
+
+# データベースファイル（コンテナ内で初期化）
+db/*.db
+db/*.db-shm
+db/*.db-wal
+
+# アップロードされた画像（コンテナ内で生成）
+public/uploads/*
+
+# ONNXモデル（コンテナ内でダウンロード）
+models/*.onnx
+
+# ログファイル
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS固有ファイル
+.DS_Store
+Thumbs.db
+
+# IDEファイル
+.vscode
+.idea
+*.swp
+*.swo
+
+# 環境変数ファイル
+.env
+.env.local
+.env.*.local
+
+# テストカバレッジ
+coverage
+
+# Git
+.git
+.gitignore

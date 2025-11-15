@@ -39,7 +39,7 @@ TensorFlow.js と ONNX Runtime を使用した高性能画像分類アプリケ�
 
 まず、課題における言語指定が、Python, Java, JavaScript, PHPのいずれかであったため、以前に記事を見かけて興味を持っていたTesnorFlow.jsを用いたNode.jsアプリケーションを選択しました。
 
-また、実装中にTesnorFlow.jsで利用可能なフォーマットされたモデルの提供が昨年から急激減っていた事に気付いたため、ONNX Runtimeも組み合わせることで、より多様なモデルを扱えるように拡張しています。
+また、実装中にTesnorFlow.jsで利用可能なフォーマットされたモデルの提供が昨年から急激に減っていた事に気付いたため、活動が活発なONNX Runtimeも組み合わせることで、より多様なモデルを扱えるように拡張しています。
 
 データベースには軽量でセットアップが容易なSQLiteを採用し、CLIとREST APIの両方を提供することで、様々な利用シーンに対応できるよう設計しました。
 
@@ -51,7 +51,7 @@ Web UIには直近の個人開発でも使用しているAstro + Svelteを採用
 
 課題ではAIによるブラックボックスとなっているAPI部分を可能な限り独自に解釈し、Strategy Patternを用いて分析器を抽象化することで、将来的な拡張性を確保しつつ課題仕様も満たしながら、独自の機能を提供できるように工夫しています。
 
-AIによるコーディングで懸念されがちな動くだけのコードではなく、AIエージェントをしっかりと活用しコードの品質向上と効率化を実現、ESLintやPrettierによるコード整形、Vitestによるユニットテスト、PlaywrightによるE2Eテストを導入し、堅牢なコードベースを維持しています。
+AIによるコーディングで懸念されがちな動くだけのコードではなく、AIエージェントをしっかりと活用しコードの品質向上と効率化を実現、ESLintやPrettierによるコード整形、Vitestによるユニットテスト、PlaywrightによるE2Eテストを導入し、堅牢なコードベースを維持しドキュメントも充実させています。
 
 ### 課題実装における詳細
 
@@ -100,37 +100,89 @@ AIによるコーディングで懸念されがちな動くだけのコードで
 
 ## セットアップ
 
-### 必要要件
+### Docker環境（推奨）🐳
 
-- Node.js 20.x 以上
-- pnpm 9.x 以上
+**すべてのプラットフォーム（Windows/Mac/Linux）で同一の環境を提供します。**
 
-### インストール
+#### 必要要件
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/Mac/Linux)
+- Docker Compose（Docker Desktopに含まれています）
+
+#### クイックスタート
 
 ```bash
 # リポジトリをクローン
 git clone <repository-url>
 cd image-classifier-imagenet
 
-# 依存関係をインストール
-pnpm install
+# Dockerコンテナをビルド・起動（初回は5-10分程度かかります）
+docker compose up -d
 
-# データベースを初期化
-pnpm db:init
+# ブラウザで http://localhost:4321 を開く
 ```
 
-### 環境変数（オプション）
+#### Docker CLI の使用
 
 ```bash
-# 使用する画像分析器を指定（デフォルト: 開発環境=mock、本番環境=mobilenet）
-export ANALYZER_TYPE=mobilenet  # 詳細は docs/analyzer-architecture.md を参照
+# CLIコマンドをコンテナ内で実行
+./docker-cli.sh register --image test-images/cat.jpg --analyzer mobilenet
+./docker-cli.sh list
+./docker-cli.sh classes
 
-# データベースパス（デフォルト: db/analysis.db）
-export DATABASE_PATH=db/analysis.db
-
-# ログレベル（デフォルト: info）
-export LOG_LEVEL=debug
+# または、直接docker composeコマンドを使用
+docker compose exec app pnpm cli register --image test-images/cat.jpg
+docker compose exec app pnpm test
 ```
+
+#### Docker コマンド一覧
+
+```bash
+# 開発モード: コンテナをビルド・起動
+docker compose up -d
+
+# ログを表示
+docker compose logs -f
+
+# コンテナを停止
+docker compose down
+
+# コンテナを完全削除（データベース含む）
+docker compose down -v
+
+# 本番モード: 最適化されたイメージでビルド・起動
+docker compose -f docker-compose.prod.yml up -d
+
+# コンテナ内でシェルを実行
+docker compose exec app sh
+
+# データベースを再初期化
+docker compose exec app pnpm db:init
+```
+
+#### Docker環境の利点
+
+- ✅ Node.js、pnpm、ビルドツールなどの環境構築が不要
+- ✅ Windows/Mac/Linuxで完全に同一の環境
+- ✅ ネイティブモジュール（better-sqlite3, TensorFlow.js）が自動ビルド
+- ✅ ホットリロード対応（ソースコード変更が即座に反映）
+- ✅ ポータブル（コンテナごと移動可能）
+- ✅ クリーンな環境（ホストマシンを汚さない）
+
+---
+
+### ローカル環境（Docker不使用）
+
+Docker を使用しない場合のセットアップ方法は、プラットフォーム別ドキュメントを参照してください：
+
+- **[ローカル開発環境セットアップ](docs/local-development.md)** - 共通要件とプラットフォーム別ガイド
+  - Node.js バージョン管理（nvm/nodenv）
+  - Windows (WSL2推奨)
+  - macOS
+  - Linux (Ubuntu/Debian)
+- **[Windows ネイティブ環境](docs/windows-native-setup.md)** - WSL2を使用しない場合（非推奨）
+
+> **注意**: ローカル環境はネイティブモジュールのビルドが複雑なため、Docker環境を推奨します。
 
 ## 使用方法
 
@@ -450,6 +502,33 @@ image-classifier-imagenet/
 - ✅ GPU加速対応（環境により）
 
 ## トラブルシューティング
+
+### Windows PowerShellでの日本語文字化け
+
+CLIコマンドの出力が文字化けする場合、UTF-8エンコーディングを設定してください：
+
+**一時的な対処（現在のセッションのみ）:**
+
+```powershell
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$env:PYTHONIOENCODING = "utf-8"
+chcp 65001
+```
+
+**恒久的な対処（推奨）:**
+
+PowerShellプロファイルに追加：
+
+```powershell
+# プロファイルを開く
+notepad $PROFILE
+
+# 以下を追加して保存
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
+```
+
+または、**Windows Terminal**を使用すると自動的にUTF-8が適用されます（推奨）。
 
 ### TensorFlow.jsのインストールエラー
 

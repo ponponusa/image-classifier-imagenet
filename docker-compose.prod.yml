@@ -1,0 +1,28 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: image-classifier-imagenet-app-prod
+    ports:
+      - '4321:4321'
+    volumes:
+      - db-data:/app/db
+      - ./public/uploads:/app/public/uploads
+      - ./models:/app/models
+    environment:
+      - NODE_ENV=production
+      - ANALYZER_TYPE=mobilenet
+      - DATABASE_PATH=/app/db/analysis.db
+      - LOG_LEVEL=info
+    restart: always
+    networks:
+      - image-classifier-network
+
+networks:
+  image-classifier-network:
+    driver: bridge
+
+volumes:
+  db-data:
+    driver: local
