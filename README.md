@@ -141,18 +141,42 @@ docker compose exec app pnpm test
 
 #### 開発環境と本番環境の違い
 
-| 項目                | 開発環境              | 本番環境                           |
-| ------------------- | --------------------- | ---------------------------------- |
-| **Dockerファイル**  | `Dockerfile`          | `Dockerfile.prod`                  |
-| **Composeファイル** | `docker-compose.yml`  | `docker-compose.prod.yml`          |
-| **イメージサイズ**  | 約5.2GB               | 約5.2GB                            |
-| **最適化**          | ビルドツール保持      | ビルドツール削除・キャッシュクリア |
-| **ホットリロード**  | ✅ 対応（開発モード） | ❌ 非対応（プレビューモード）      |
-| **デバッグツール**  | ✅ 含まれる           | ✅ 含まれる                        |
-| **起動モード**      | `pnpm dev`            | `pnpm preview`                     |
-| **用途**            | ローカル開発・テスト  | 本番デプロイ・ステージング確認     |
+| 項目                | 開発環境               | 本番環境                           |
+| ------------------- | ---------------------- | ---------------------------------- |
+| **Dockerファイル**  | `Dockerfile`           | `Dockerfile.prod`                  |
+| **Composeファイル** | `docker-compose.yml`   | `docker-compose.prod.yml`          |
+| **イメージ名**      | `image-classifier-imagenet-dev` | `image-classifier-imagenet-prod`            |
+| **コンテナ名**      | `image-classifier-imagenet-dev` | `image-classifier-imagenet-prod`            |
+| **イメージサイズ**  | 約5.2GB                | 約5.2GB                            |
+| **最適化**          | ビルドツール保持       | ビルドツール削除・キャッシュクリア |
+| **ホットリロード**  | ✅ 対応（開発モード）  | ❌ 非対応（プレビューモード）      |
+| **デバッグツール**  | ✅ 含まれる            | ✅ 含まれる                        |
+| **起動モード**      | `pnpm dev`             | `pnpm preview`                     |
+| **用途**            | ローカル開発・テスト   | 本番デプロイ・ステージング確認     |
 
 > **Note:** 本番環境は開発環境と同じ依存関係を保持しつつ、ビルド後に不要なツール（Python、make、g++など）を削除してクリーンアップしています。
+
+#### 簡単起動スクリプト
+
+プロジェクトには便利な起動スクリプトが用意されています：
+
+```bash
+# 開発環境を起動
+./run-dev.sh                # バックグラウンドで起動
+./run-dev.sh --build        # 再ビルドして起動
+./run-dev.sh --no-detach    # フォアグラウンドで起動（ログ表示）
+
+# 本番環境を起動
+./run-prod.sh               # バックグラウンドで起動
+./run-prod.sh --build       # 再ビルドして起動
+./run-prod.sh --no-detach   # フォアグラウンドで起動（ログ表示）
+
+# 環境のクリーンアップ
+./docker-cleanup.sh                    # 開発環境のみクリーンアップ
+./docker-cleanup.sh --target prod      # 本番環境のみクリーンアップ
+./docker-cleanup.sh --target both      # 両方クリーンアップ
+./docker-cleanup.sh --target dev -v    # ボリュームも含めて削除
+```
 
 #### Docker コマンド一覧
 
