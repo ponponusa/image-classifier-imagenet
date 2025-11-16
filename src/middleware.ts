@@ -3,14 +3,15 @@ import type { MiddlewareHandler } from 'astro';
 // Basic認証のミドルウェア
 export const onRequest: MiddlewareHandler = async (context, next) => {
   // Basic認証が有効な場合のみチェック
-  const basicAuthEnabled = import.meta.env.BASIC_AUTH_ENABLED === 'true';
+  // Renderでは process.env を使用（実行時環境変数）
+  const basicAuthEnabled = process.env.BASIC_AUTH_ENABLED === 'true';
 
   if (!basicAuthEnabled) {
     return next();
   }
 
-  const basicAuthUser = import.meta.env.BASIC_AUTH_USER;
-  const basicAuthPassword = import.meta.env.BASIC_AUTH_PASSWORD;
+  const basicAuthUser = process.env.BASIC_AUTH_USER;
+  const basicAuthPassword = process.env.BASIC_AUTH_PASSWORD;
 
   // 認証情報が設定されていない場合はスキップ
   if (!basicAuthUser || !basicAuthPassword) {
