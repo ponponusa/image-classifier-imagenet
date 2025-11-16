@@ -1,6 +1,13 @@
 #!/bin/sh
 set -e
 
+# 環境変数をログ出力（デバッグ用）
+echo "=== Environment Variables ==="
+echo "RENDER: $RENDER"
+echo "DATABASE_PATH: $DATABASE_PATH"
+echo "NODE_ENV: $NODE_ENV"
+echo "============================="
+
 # Render環境で統合ディスク使用時のセットアップ
 if [ "$RENDER" = "true" ]; then
     echo "Setting up unified disk structure for Render..."
