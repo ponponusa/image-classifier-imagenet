@@ -11,6 +11,8 @@ export default defineConfig({
   }),
   server: {
     host: '0.0.0.0',
-    port: 4321,
+    port: process.env.PORT ? parseInt(process.env.PORT) : 4321,
   },
+  // Render.comドメインでの利用を許可
+  site: process.env.RENDER ? 'https://[デモURL削除]' : 'http://localhost:4321',
 });

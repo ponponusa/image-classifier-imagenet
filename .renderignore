@@ -1,0 +1,45 @@
+# Render.com デプロイ時に無視するファイル
+
+# 開発環境
+.vscode/
+.idea/
+
+# テスト
+tests/
+*.test.ts
+*.spec.ts
+playwright.config.ts
+vitest.config.ts
+
+# ドキュメント
+docs/images/
+docs/local-development.md
+docs/windows-native-setup.md
+
+# ローカルデータ
+db/*.db
+db/*.db-*
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Docker関連（Render用以外）
+Dockerfile
+Dockerfile.prod
+docker-compose.yml
+docker-compose.prod.yml
+docker-cleanup.sh
+docker-cli.sh
+run-dev.sh
+run-prod.sh
+
+# Git
+.git/
+.gitignore
+
+# Node
+node_modules/
+.pnpm-store/
+
+# その他
+*.log
+.DS_Store

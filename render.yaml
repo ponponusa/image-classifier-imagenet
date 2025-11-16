@@ -1,0 +1,21 @@
+# Render.com デプロイ設定
+services:
+  - type: web
+    name: image-classifier-imagenet
+    env: docker
+    dockerfilePath: ./Dockerfile.render
+    region: oregon
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: /app/db/main.db
+      - key: ANALYZER_TYPE
+        value: mobilenet
+    healthCheckPath: /
+    autoDeploy: true
+    disk:
+      name: image-classifier-data
+      mountPath: /app/db
+      sizeGB: 1
