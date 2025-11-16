@@ -5,6 +5,7 @@
 import { Worker } from 'worker_threads';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { existsSync } from 'fs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -26,14 +27,41 @@ export function analyzeWithWorker(
   analyzerType: string
 ): Promise<AnalysisResult> {
   return new Promise((resolve, reject) => {
-    const workerPath = join(__dirname, 'image-analyzer-worker.js');
-
-    const worker = new Worker(workerPath, {
+    let workerPath: string;
+    const workerOptions: {
+      workerData: { imagePath: string; analyzerType: string };
+      execArgv?: string[];
+    } = {
       workerData: {
         imagePath,
         analyzerType,
       },
-    });
+    };
+
+    // 1. ビルド済みワーカーを探す (dist/worker/)
+    const builtWorkerPath = join(process.cwd(), 'dist/worker/image-analyzer-worker.js');
+
+    // 2. Astroビルド後のパス (dist/server/chunks/)
+    const astroWorkerPath = join(__dirname, 'image-analyzer-worker.js');
+
+    // 3. 開発環境のソース (.ts)
+    const devWorkerPath = join(__dirname, 'image-analyzer-worker.ts');
+
+    if (existsSync(builtWorkerPath)) {
+      // 本番環境：ビルド済みワーカーを使用
+      workerPath = builtWorkerPath;
+    } else if (existsSync(astroWorkerPath)) {
+      // Astroビルド後の環境
+      workerPath = astroWorkerPath;
+    } else if (existsSync(devWorkerPath)) {
+      // 開発環境：tsx で TypeScript を実行
+      workerPath = devWorkerPath;
+      workerOptions.execArgv = ['--import', 'tsx/esm'];
+    } else {
+      throw new Error('Worker file not found');
+    }
+
+    const worker = new Worker(workerPath, workerOptions);
 
     // タイムアウト設定（60秒）
     const timeout = setTimeout(() => {

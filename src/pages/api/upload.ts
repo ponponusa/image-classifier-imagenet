@@ -48,7 +48,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     const buffer = Buffer.from(arrayBuffer);
     await writeFile(fullPath, buffer);
 
-    // 画像を分析（ワーカースレッドを使用してC++メモリを確実に解放）
+    // 画像を分析（ワーカースレッドでC++メモリを確実に解放）
     const startTime = Date.now();
     const memBefore = process.memoryUsage().heapUsed;
 
