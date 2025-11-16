@@ -5,7 +5,7 @@ import type { APIRoute } from 'astro';
 import { writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { getRepository } from '../../lib/repository';
-import { getAnalyzer } from '../../lib/analyzers/factory';
+import { analyzeWithWorker } from '../../lib/worker-helper';
 
 export const prerender = false;
 
@@ -48,30 +48,17 @@ export const POST: APIRoute = async ({ request, url }) => {
     const buffer = Buffer.from(arrayBuffer);
     await writeFile(fullPath, buffer);
 
-    // 分析前にメモリ解放（ResNet-50などの重量モデル対策）
-    if (global.gc) {
-      global.gc();
-      console.log('Pre-analysis garbage collection triggered');
-    }
-
-    // 画像を分析（直接アナライザーを使用）
-    const analyzer = getAnalyzer(analyzerType);
+    // 画像を分析（ワーカースレッドを使用してC++メモリを確実に解放）
     const startTime = Date.now();
     const memBefore = process.memoryUsage().heapUsed;
 
-    await analyzer.initialize();
-    const analysis = await analyzer.analyze(fullPath);
-    await analyzer.cleanup();
+    console.log(`[Worker] Starting analysis with ${analyzerType}`);
+    const analysis = await analyzeWithWorker(fullPath, analyzerType);
+    console.log(`[Worker] Analysis completed: ${analysis.predictedClass}`);
 
     const processingTime = Date.now() - startTime;
     const memAfter = process.memoryUsage().heapUsed;
     const memoryUsage = (memAfter - memBefore) / 1024 / 1024; // MB
-
-    // 分析後にもメモリ解放（Render Starter対策）
-    if (global.gc) {
-      global.gc();
-      console.log('Post-analysis garbage collection triggered');
-    }
 
     // データベースに保存
     const repository = await getRepository();
@@ -86,9 +73,9 @@ export const POST: APIRoute = async ({ request, url }) => {
     // メタデータを保存
     await repository.insertMetadata({
       image_analysis_id: id,
-      runtime: analyzer.getRuntime(),
-      model_name: analyzer.getName(),
-      model_version: analyzer.getModelVersion() ?? null,
+      runtime: analysis.runtime,
+      model_name: analysis.modelName,
+      model_version: analysis.modelVersion,
       processing_time_ms: processingTime,
       memory_usage_mb: memoryUsage > 0 ? memoryUsage : null,
     });
@@ -99,8 +86,8 @@ export const POST: APIRoute = async ({ request, url }) => {
         message: '画像の登録が完了しました',
         analyzer: {
           type: analyzerType,
-          runtime: analyzer.getRuntime(),
-          model: analyzer.getName(),
+          runtime: analysis.runtime,
+          model: analysis.modelName,
         },
         performance: {
           processingTime: `${processingTime}ms`,
