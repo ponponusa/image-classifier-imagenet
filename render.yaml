@@ -5,7 +5,7 @@ services:
     env: docker
     dockerfilePath: ./Dockerfile.render
     region: oregon
-    plan: free
+    plan: starter # Starter以上でディスク利用可能
     envVars:
       - key: NODE_ENV
         value: production
@@ -21,9 +21,11 @@ services:
         sync: false # Renderダッシュボードで手動設定
     healthCheckPath: /
     autoDeploy: true
-    # Note: Free Tierではディスクストレージ非対応
-    # Starter以上($7/月)でディスク利用可能
-    # disk:
-    #   name: image-classifier-data
-    #   mountPath: /app/db
-    #   sizeGB: 1
+    # Starter以上でディスクストレージ利用可能
+    disks:
+      - name: image-classifier-data
+        mountPath: /app/db
+        sizeGB: 1
+      - name: invox-uploads
+        mountPath: /app/public/uploads
+        sizeGB: 1
