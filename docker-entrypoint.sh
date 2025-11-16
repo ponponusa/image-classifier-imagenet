@@ -8,6 +8,12 @@ echo "DATABASE_PATH: $DATABASE_PATH"
 echo "NODE_ENV: $NODE_ENV"
 echo "============================="
 
+# 開発環境でワーカーファイルをビルド（ソースコードマウント対応）
+if [ "$NODE_ENV" = "development" ]; then
+    echo "Building worker file for development environment..."
+    pnpm run build:worker || echo "Worker build failed, will try at runtime"
+fi
+
 # Render環境で統合ディスク使用時のセットアップ
 if [ "$RENDER" = "true" ]; then
     echo "Setting up unified disk structure for Render..."

@@ -36,6 +36,9 @@ RUN npm rebuild @tensorflow/tfjs-node --build-from-source || true
 # アプリケーションのソースコードをコピー
 COPY . .
 
+# ワーカーファイルをビルド（開発環境でも必要）
+RUN pnpm run build:worker
+
 # エントリーポイントスクリプトを設定
 RUN chmod +x docker-entrypoint.sh
 
