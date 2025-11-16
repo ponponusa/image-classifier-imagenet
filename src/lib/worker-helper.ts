@@ -47,16 +47,36 @@ export function analyzeWithWorker(
     // 3. 開発環境のソース (.ts)
     const devWorkerPath = join(__dirname, 'image-analyzer-worker.ts');
 
+    console.log('[Worker] Checking paths:');
+    console.log('[Worker]   cwd:', process.cwd());
+    console.log('[Worker]   __dirname:', __dirname);
+    console.log(
+      '[Worker]   builtWorkerPath:',
+      builtWorkerPath,
+      'exists:',
+      existsSync(builtWorkerPath)
+    );
+    console.log(
+      '[Worker]   astroWorkerPath:',
+      astroWorkerPath,
+      'exists:',
+      existsSync(astroWorkerPath)
+    );
+    console.log('[Worker]   devWorkerPath:', devWorkerPath, 'exists:', existsSync(devWorkerPath));
+
     if (existsSync(builtWorkerPath)) {
       // 本番環境：ビルド済みワーカーを使用
       workerPath = builtWorkerPath;
+      console.log('[Worker] Using built worker');
     } else if (existsSync(astroWorkerPath)) {
       // Astroビルド後の環境
       workerPath = astroWorkerPath;
+      console.log('[Worker] Using astro worker');
     } else if (existsSync(devWorkerPath)) {
       // 開発環境：tsx で TypeScript を実行
       workerPath = devWorkerPath;
       workerOptions.execArgv = ['--import', 'tsx/esm'];
+      console.log('[Worker] Using dev worker with tsx');
     } else {
       throw new Error('Worker file not found');
     }
