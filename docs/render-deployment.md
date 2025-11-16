@@ -179,25 +179,56 @@
 Free Tierは非アクティブ時にスリープします（15分）。以下の方法で緩和できます：
 
 1. **UptimeRobot** などの監視サービスで定期アクセス
-2. **Starter プラン**（$7/月）にアップグレード
+2. **Starter プラン**（$9/月）にアップグレード
 
 ## パフォーマンス最適化
 
 ### 推奨設定
 
 1. **アナライザー選択**
-   - Free Tier: `ANALYZER_TYPE=mobilenet` または `mock`
-   - Starter: `ANALYZER_TYPE=inception-v3` または `squeezenet-onnx`
 
-2. **メモリ最適化**
+   プランに応じて適切なモデルを選択してください：
+
+   | プラン   | RAM   | 推奨モデル                             | 理由                       |
+   | -------- | ----- | -------------------------------------- | -------------------------- |
+   | Free     | 512MB | `mock`, `squeezenet-onnx`              | 軽量モデルのみ動作         |
+   | Starter  | 512MB | `squeezenet-onnx`, `mobilenet-v2-onnx` | ワーカースレッドで安定動作 |
+   | Standard | 2GB   | `mobilenet`, `inception-v3`            | 中規模モデルまで対応       |
+   | Pro+     | 4GB+  | `resnet50-onnx`                        | 全モデル安定動作           |
+
+   環境変数でデフォルトモデルを設定：
 
    ```bash
-   NODE_OPTIONS=--max-old-space-size=512
+   ANALYZER_TYPE=squeezenet-onnx
+   ```
+
+2. **メモリ管理**
+
+   **ワーカースレッドによる自動メモリ解放**
+
+   本アプリケーションは、画像分析時にワーカースレッドを使用してC++メモリを確実に解放します：
+   - ✅ 分析完了後、ワーカープロセスを即座に終了
+   - ✅ OSがC++メモリを強制回収
+   - ✅ Node.jsのGCでは解放できないONNX Runtime/TensorFlow.jsのメモリも解放
+
+   ガベージコレクションの手動実行も有効化されています：
+
+   ```bash
+   NODE_OPTIONS=--expose-gc
    ```
 
 3. **キャッシュ設定**
    - ONNXモデルは初回ダウンロード後キャッシュされます
    - `/app/models` ディレクトリにモデルが保存されます
+
+### ResNet-50使用時の注意
+
+ResNet-50は高精度ですが、メモリ使用量が大きいため：
+
+- **Standard（2GB）**: 不安定（メモリ不足で失敗する可能性あり）
+- **Pro（4GB）以上**: 推奨
+
+Starter/Standardプランでは、軽量モデル（`squeezenet-onnx`, `mobilenet-v2-onnx`）の使用を強く推奨します。
 
 ## デプロイ後の確認
 
@@ -228,7 +259,7 @@ Free Tierは非アクティブ時にスリープします（15分）。以下の
   - ディスク: 1GB無料
   - 共有CPU/RAM
 
-### Starter ($7/月)
+### Starter ($9/月)
 
 - **月額**: $9
 - **利点**:

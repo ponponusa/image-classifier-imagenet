@@ -64,11 +64,13 @@ AIによるコーディングで懸念されがちな動くだけのコードで
 - 🖼️ **画像分類**: TensorFlow.js と ONNX Runtime による高精度な画像分類
 - 🎯 **デュアルモード**: 課題仕様準拠モードと拡張機能モード
 - 🤖 **7種類のモデル**: MobileNet、Inception V3、SqueezeNet、ResNet-50など
+- 🧵 **ワーカースレッド**: C++メモリを確実に解放する高度なメモリ管理
 - 🌐 **Web UI**: Astro + Svelteによるモダンなフロントエンド
   - 📋 **Assignment/Extendedモード切り替え**: ドロップダウンで簡単にモード切り替え
   - 📊 **ai_analysis_logテーブル表示**: 課題モードで分析ログを表示
   - 🔝 **ページトップに戻るボタン**: スムーススクロールで快適なナビゲーション
   - 🔄 **自動モード切り替え**: 登録時のモードに応じてリスト表示を自動切り替え
+  - 🏷️ **クラス名リンク**: バッジクリックでクラス別画像一覧へ遷移
 - ⌨️ **CLI**: コマンドラインインターフェース
 - 🔌 **REST API**: OpenAPI仕様準拠のRESTful API + 課題仕様準拠API
 - 📊 **統計情報**: クラスごとの画像数・信頼度の集計
@@ -390,6 +392,30 @@ pnpm dev
 ## 画像分析アーキテクチャ
 
 本プロジェクトは、Strategy Patternを採用した拡張可能な分析器アーキテクチャを実装しています。
+
+### メモリ管理の仕組み
+
+**ワーカースレッドによるC++メモリ解放**
+
+ONNX RuntimeやTensorFlow.jsはC++ネイティブモジュールを使用しており、Node.jsのガベージコレクション（GC）では解放できないメモリを確保します。本プロジェクトでは、以下の手法でメモリを確実に解放：
+
+1. **ワーカースレッド実行**: 画像分析を別スレッドで実行
+2. **即座に終了**: 分析完了後、`worker.terminate()` で強制終了
+3. **OS回収**: ワーカープロセスのメモリ（C++メモリ含む）をOSが強制回収
+
+```typescript
+// src/lib/worker-helper.ts
+const worker = new Worker(workerPath, { workerData: { imagePath, analyzerType } });
+worker.on('message', (result) => {
+  worker.terminate(); // メモリ解放のため即座に終了
+  resolve(result.data);
+});
+```
+
+**ビルドプロセス**
+
+- 開発環境: `tsx` でTypeScriptを直接実行
+- 本番環境: `esbuild` で事前ビルド（`dist/worker/image-analyzer-worker.js`）
 
 ### 利用可能な分析器
 
