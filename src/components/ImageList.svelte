@@ -256,6 +256,15 @@
         </div>
       {/each}
     </div>
+
+    <!-- ページネーション -->
+    <div class="pagination">
+      <button on:click={prevPage} disabled={currentPage === 1} class="btn"> 前へ </button>
+      <span class="page-info">
+        {currentPage} / {totalPages} ページ
+      </span>
+      <button on:click={nextPage} disabled={currentPage >= totalPages} class="btn"> 次へ </button>
+    </div>
   {:else}
     <!-- Extendedモード: テーブル表示 -->
     <div class="table-container">

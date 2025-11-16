@@ -48,6 +48,12 @@ export const POST: APIRoute = async ({ request, url }) => {
     const buffer = Buffer.from(arrayBuffer);
     await writeFile(fullPath, buffer);
 
+    // 分析前にメモリ解放（ResNet-50などの重量モデル対策）
+    if (global.gc) {
+      global.gc();
+      console.log('Pre-analysis garbage collection triggered');
+    }
+
     // 画像を分析（直接アナライザーを使用）
     const analyzer = getAnalyzer(analyzerType);
     const startTime = Date.now();
@@ -61,10 +67,10 @@ export const POST: APIRoute = async ({ request, url }) => {
     const memAfter = process.memoryUsage().heapUsed;
     const memoryUsage = (memAfter - memBefore) / 1024 / 1024; // MB
 
-    // メモリ解放を促す（Render Starter対策）
+    // 分析後にもメモリ解放（Render Starter対策）
     if (global.gc) {
       global.gc();
-      console.log('Manual garbage collection triggered');
+      console.log('Post-analysis garbage collection triggered');
     }
 
     // データベースに保存
