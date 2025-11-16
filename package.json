@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "npm run build:worker && astro check && astro build",
+    "build": "astro check && astro build && npm run build:worker",
     "build:worker": "esbuild src/lib/image-analyzer-worker.ts --bundle --platform=node --format=esm --outfile=dist/worker/image-analyzer-worker.js --external:@tensorflow/tfjs-node --external:onnxruntime-node --external:sharp",
     "preview": "astro preview",
     "astro": "astro",

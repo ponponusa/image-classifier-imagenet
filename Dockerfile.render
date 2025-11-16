@@ -50,6 +50,10 @@ RUN mkdir -p public
 # 本番ビルド
 RUN pnpm build
 
+# ワーカーファイルの存在確認（デバッグ）
+RUN ls -la dist/ || echo "dist/ not found" && \
+    ls -la dist/worker/ || echo "dist/worker/ not found"
+
 # 不要なビルドツールを削除してイメージサイズを削減
 RUN apt-get remove -y \
     python3 \
