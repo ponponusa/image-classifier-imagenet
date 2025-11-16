@@ -153,7 +153,9 @@ const { id } = Astro.params;
               </div>
               <div class="detail-row highlight">
                 <span class="label">予測クラス</span>
-                <span class="value class-badge">${image.predicted_class}</span>
+                <a href="/classes/${encodeURIComponent(image.predicted_class)}" class="value class-badge class-badge-link">
+                  ${image.predicted_class}
+                </a>
               </div>
               <div class="detail-row highlight">
                 <span class="label">信頼度</span>
@@ -401,6 +403,19 @@ const { id } = Astro.params;
     padding: 0.5rem 1rem;
     border-radius: 20px;
     font-size: 1.125rem;
+  }
+
+  :global(.class-badge-link) {
+    text-decoration: none;
+    transition: all 0.2s;
+    display: inline-block;
+  }
+
+  :global(.class-badge-link:hover) {
+    background-color: #1976d2;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   }
 
   :global(.confidence) {

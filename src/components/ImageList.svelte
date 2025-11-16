@@ -241,7 +241,16 @@
             <div class="thumbnail-info">
               <div class="thumbnail-header">
                 <span class="thumbnail-id">#{image.id}</span>
-                <span class="badge">{'predicted_class' in image ? image.predicted_class : ''}</span>
+                {#if 'predicted_class' in image && image.predicted_class}
+                  <a
+                    href="/classes/{encodeURIComponent(image.predicted_class)}"
+                    class="badge badge-link"
+                  >
+                    {image.predicted_class}
+                  </a>
+                {:else}
+                  <span class="badge"></span>
+                {/if}
               </div>
               <div class="thumbnail-filename">
                 {'file_name' in image ? image.file_name : ''}
@@ -297,7 +306,16 @@
               <td>{image.id}</td>
               <td class="file-name">{'file_name' in image ? image.file_name : ''}</td>
               <td>
-                <span class="badge">{'predicted_class' in image ? image.predicted_class : ''}</span>
+                {#if 'predicted_class' in image && image.predicted_class}
+                  <a
+                    href="/classes/{encodeURIComponent(image.predicted_class)}"
+                    class="badge badge-link"
+                  >
+                    {image.predicted_class}
+                  </a>
+                {:else}
+                  <span class="badge"></span>
+                {/if}
               </td>
               <td>
                 <span class="confidence">
@@ -577,6 +595,18 @@
     border-radius: 12px;
     font-size: 0.875rem;
     font-weight: 500;
+  }
+
+  .badge-link {
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .badge-link:hover {
+    background-color: #1976d2;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   }
 
   .badge.success {
