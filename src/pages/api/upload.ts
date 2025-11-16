@@ -61,6 +61,12 @@ export const POST: APIRoute = async ({ request, url }) => {
     const memAfter = process.memoryUsage().heapUsed;
     const memoryUsage = (memAfter - memBefore) / 1024 / 1024; // MB
 
+    // メモリ解放を促す（Render Starter対策）
+    if (global.gc) {
+      global.gc();
+      console.log('Manual garbage collection triggered');
+    }
+
     // データベースに保存
     const repository = await getRepository();
     const id = await repository.insert({

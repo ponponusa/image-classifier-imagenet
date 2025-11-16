@@ -54,6 +54,11 @@ export const POST: APIRoute = async ({ request }) => {
     const analysis = await analyzer.analyze(imagePath || '');
     await analyzer.cleanup();
 
+    // メモリ解放を促す
+    if (global.gc) {
+      global.gc();
+    }
+
     // クラス名をクラスインデックスに変換
     const classIndex = imagenetLabels.indexOf(analysis.predictedClass);
     const classNumber = classIndex >= 0 ? classIndex : 0;
