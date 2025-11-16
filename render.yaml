@@ -7,10 +7,12 @@ services:
     region: oregon
     plan: starter # Starter以上でディスク利用可能
     envVars:
+      - key: RENDER
+        value: true
       - key: NODE_ENV
         value: production
       - key: DATABASE_PATH
-        value: /app/db/main.db
+        value: /app/data/main.db # 統合ディスク内に配置
       - key: ANALYZER_TYPE
         value: squeezenet-onnx # 軽量モデル（5-10MB）に変更
       - key: BASIC_AUTH_ENABLED
@@ -22,10 +24,8 @@ services:
     healthCheckPath: /
     autoDeploy: true
     # Starter以上でディスクストレージ利用可能
+    # Starterプランは1ディスクまでなので、DBと画像を統合
     disks:
       - name: image-classifier-data
-        mountPath: /app/db
-        sizeGB: 1
-      - name: invox-uploads
-        mountPath: /app/public/uploads
+        mountPath: /app/data
         sizeGB: 1

@@ -35,8 +35,12 @@ COPY . .
 # エントリーポイントスクリプトを設定
 RUN chmod +x docker-entrypoint.sh
 
-# データベースディレクトリを作成
-RUN mkdir -p db public/uploads models
+# 統合ディスク用のディレクトリを作成
+RUN mkdir -p data models
+
+# public/uploadsを/app/data/uploadsにシンボリックリンク
+# (実行時にディスクがマウントされる前なので、ディレクトリ構造だけ準備)
+RUN mkdir -p public
 
 # 本番ビルド
 RUN pnpm build
