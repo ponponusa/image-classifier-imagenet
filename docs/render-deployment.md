@@ -59,11 +59,14 @@
    ANALYZER_TYPE=mobilenet
    ```
 
-5. **ディスクストレージを追加**
+5. **ディスクストレージを追加**（Starter以上のプランのみ）
+
+   > **重要**: Free Tierではディスクストレージが利用できません。データベースは再デプロイ時にリセットされます。
+   > 永続化が必要な場合は、Starter以上（$9/月）にアップグレードしてください。
    - 「Add Disk」をクリック
    - **Name**: `image-classifier-data`
    - **Mount Path**: `/app/db`
-   - **Size**: 1GB（無料枠）
+   - **Size**: 1GB
 
 6. **デプロイ開始**
    - 「Create Web Service」をクリック
@@ -142,23 +145,34 @@
 
 ### データベースが初期化されない
 
-**原因**: ディスクストレージが未設定
+**原因**: Free Tierではディスクストレージが利用できない
 
 **解決策**:
 
-1. 「Settings」→「Disks」を確認
-2. ディスクが `/app/db` にマウントされているか確認
-3. 再デプロイ後、ログで「Database initialized successfully」を確認
+1. **Free Tierの場合**:
+   - データベースは自動初期化されますが、再デプロイ時にリセットされます
+   - テスト用途としてご利用ください
+   - ログで「Database initialized successfully」を確認
+
+2. **Starter以上の場合**:
+   - 「Settings」→「Disks」でディスクストレージを追加
+   - ディスクが `/app/db` にマウントされているか確認
+   - 再デプロイ後、データが永続化されることを確認
 
 ### 画像アップロードが動作しない
 
-**原因**: uploads ディレクトリの権限エラー
+**原因**: Free Tierでは再デプロイ時にアップロード画像がリセットされる
 
 **解決策**:
 
-1. 環境変数 `DATABASE_PATH` を確認
-2. ログで "ENOENT" エラーがないか確認
-3. 必要に応じて、別途 uploads 用のディスクを追加
+1. **Free Tierの場合**:
+   - 画像アップロードは動作しますが、再デプロイ時に消失します
+   - デモ用途としてご利用ください
+
+2. **Starter以上の場合**:
+   - 「Settings」→「Disks」で uploads 用のディスクを追加
+   - **Mount Path**: `/app/public/uploads` と `/app/dist/client/uploads`
+   - これによりアップロード画像が永続化されます
 
 ### Free Tierのスリープ対策
 

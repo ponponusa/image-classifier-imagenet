@@ -21,7 +21,9 @@ services:
         sync: false # Renderダッシュボードで手動設定
     healthCheckPath: /
     autoDeploy: true
-    disk:
-      name: image-classifier-data
-      mountPath: /app/db
-      sizeGB: 1
+    # Note: Free Tierではディスクストレージ非対応
+    # Starter以上($7/月)でディスク利用可能
+    # disk:
+    #   name: image-classifier-data
+    #   mountPath: /app/db
+    #   sizeGB: 1
