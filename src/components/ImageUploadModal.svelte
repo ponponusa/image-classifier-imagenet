@@ -383,9 +383,14 @@
                   <span class="result-value">
                     <span
                       class="runtime-badge"
-                      class:onnx={analysisResult.analyzer.runtime === 'onnx'}
+                      class:onnx={analysisResult.analyzer.runtime === 'onnx' ||
+                        analysisResult.analyzer.runtime === 'onnx-web'}
                     >
-                      {analysisResult.analyzer.runtime === 'onnx' ? 'ONNX' : 'TensorFlow'}
+                      {analysisResult.analyzer.runtime === 'onnx'
+                        ? 'ONNX Runtime'
+                        : analysisResult.analyzer.runtime === 'onnx-web'
+                          ? 'ONNX Runtime Web'
+                          : 'TensorFlow'}
                     </span>
                     {analysisResult.analyzer.model}
                   </span>
