@@ -37,11 +37,6 @@ RUN npm rebuild @tensorflow/tfjs-node --build-from-source || true
 # アプリケーションのソースコードをコピー
 COPY . .
 
-# ONNX Runtime Web WASMファイルをsrc/lib/onnx-wasm/にコピー
-RUN mkdir -p src/lib/onnx-wasm && \
-    cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded*.wasm src/lib/onnx-wasm/ && \
-    cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded*.mjs src/lib/onnx-wasm/
-
 # エントリーポイントスクリプトを設定
 RUN chmod +x docker-entrypoint.sh
 

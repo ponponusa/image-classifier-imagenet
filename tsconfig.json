@@ -26,6 +26,6 @@
       "@layouts/*": ["src/layouts/*"]
     }
   },
-  "include": ["src/**/*", "tests/**/*"],
+  "include": ["src/**/*", "tests/**/*", "src/types/global.d.ts"],
   "exclude": ["node_modules", "dist", ".astro"]
 }

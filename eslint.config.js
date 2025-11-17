@@ -18,6 +18,8 @@ export default [
       globals: {
         ...globals.node,
         ...globals.browser,
+        ort: 'readonly', // ONNX Runtime Web (CDN)
+        tf: 'readonly', // TensorFlow.js (CDN)
       },
     },
     plugins: {

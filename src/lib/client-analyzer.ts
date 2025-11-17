@@ -1,27 +1,38 @@
 /**
- * クライアント側画像分析
+ * クライアント側画像分析モジュール
  *
- * @description ブラウザでONNX Runtimeを使用して画像分析を実行
+ * @description ONNX Runtime Webを使用してブラウザ上で画像分析を実行
+ * CDN経由で読み込まれたグローバルな `ort` オブジェクトを使用
  */
 
-import ort from 'onnxruntime-web';
 import imageNetLabels from './analyzers/imagenet-labels.json';
 
-// WASMファイルをimport（Viteがビルド時に処理）
-import wasmUrl from './onnx-wasm/ort-wasm-simd-threaded.wasm?url';
-// 他のWASMファイルもバンドルに含めるためimport
-import './onnx-wasm/ort-wasm-simd-threaded.jsep.wasm?url';
-import './onnx-wasm/ort-wasm-simd-threaded.asyncify.wasm?url';
+/**
+ * ONNX Runtimeの初期化を待つ
+ */
+function waitForOnnxRuntime(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    // すでにロード済みの場合
+    if (typeof window !== 'undefined' && window.ort) {
+      resolve();
+      return;
+    }
 
-// .mjsファイルもimport（動的インポートで使用される）
-import './onnx-wasm/ort-wasm-simd-threaded.mjs';
-import './onnx-wasm/ort-wasm-simd-threaded.jsep.mjs';
-import './onnx-wasm/ort-wasm-simd-threaded.asyncify.mjs';
+    // 最大10秒待つ
+    const timeout = setTimeout(() => {
+      reject(new Error('ONNX Runtime failed to load within 10 seconds'));
+    }, 10000);
 
-// ONNX Runtime WebのWASMファイルパスを設定
-// ?urlでimportすると、Viteがビルド時にWASMファイルのURLを返す
-const wasmPaths = new URL(wasmUrl, import.meta.url).pathname.replace(/\/[^/]+$/, '/');
-ort.env.wasm.wasmPaths = wasmPaths;
+    // 100msごとにチェック
+    const checkInterval = setInterval(() => {
+      if (typeof window !== 'undefined' && window.ort) {
+        clearTimeout(timeout);
+        clearInterval(checkInterval);
+        resolve();
+      }
+    }, 100);
+  });
+}
 
 export type ClientAnalyzerType = 'squeezenet-onnx' | 'mobilenet-v2-onnx' | 'resnet50-onnx';
 
@@ -182,6 +193,14 @@ export async function analyzeImageOnClient(
   }
 
   try {
+    // 0. ONNX Runtimeの初期化を待つ
+    onProgress?.({
+      stage: 'loading',
+      progress: 5,
+      message: 'ONNX Runtimeを初期化しています...',
+    });
+    await waitForOnnxRuntime();
+
     // 1. モデルのロード
     onProgress?.({
       stage: 'loading',
