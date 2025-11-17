@@ -77,8 +77,8 @@ const { id } = Astro.params;
               <div class="detail-row">
                 <span class="label">ランタイム</span>
                 <span class="value">
-                  <span class="runtime-badge ${image.metadata.runtime === 'onnx' ? 'onnx' : 'tensorflow'}">
-                    ${image.metadata.runtime === 'onnx' ? 'ONNX Runtime' : 'TensorFlow'}
+                  <span class="runtime-badge ${image.metadata.runtime === 'onnx' || image.metadata.runtime === 'onnx-web' ? 'onnx' : 'tensorflow'}">
+                    ${image.metadata.runtime === 'onnx' ? 'ONNX Runtime' : image.metadata.runtime === 'onnx-web' ? 'ONNX Runtime Web' : 'TensorFlow'}
                   </span>
                 </span>
               </div>

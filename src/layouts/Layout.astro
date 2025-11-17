@@ -29,6 +29,11 @@ const { title } = Astro.props;
   </head>
   <body>
     <slot />
+    <!-- ONNX Runtime Web (CDN) - Load at end of body -->
+    <script defer src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.2/dist/ort.min.js"
+    ></script>
+    <!-- TensorFlow.js (CDN) - Optional for future use -->
+    <!-- <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script> -->
   </body>
 </html>
 

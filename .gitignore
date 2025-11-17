@@ -111,6 +111,10 @@ public/uploads/
 # ONNX Models cache
 .models/
 
+# Public ONNX Models (large files)
+public/models/*.onnx
+public/onnx-wasm/*.wasm
+
 # OS generated files
 .DS_Store
 .DS_Store?
