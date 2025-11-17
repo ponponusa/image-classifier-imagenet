@@ -47,6 +47,16 @@ RUN mkdir -p data models
 # (実行時にディスクがマウントされる前なので、ディレクトリ構造だけ準備)
 RUN mkdir -p public
 
+# クライアント側ONNX推論用のモデルファイルをダウンロード
+RUN apt-get update && apt-get install -y wget && \
+    mkdir -p public/models && \
+    wget -O public/models/squeezenet1.1-7.onnx https://github.com/onnx/models/raw/main/validated/vision/classification/squeezenet/model/squeezenet1.1-7.onnx && \
+    wget -O public/models/mobilenetv2-12.onnx https://github.com/onnx/models/raw/main/validated/vision/classification/mobilenet/model/mobilenetv2-12.onnx && \
+    wget -O public/models/resnet50-v2-7.onnx https://github.com/onnx/models/raw/main/validated/vision/classification/resnet/model/resnet50-v2-7.onnx && \
+    apt-get remove -y wget && \
+    apt-get autoremove -y && \
+    rm -rf /var/lib/apt/lists/*
+
 # 本番ビルド
 RUN pnpm build
 
