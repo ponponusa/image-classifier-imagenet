@@ -26,7 +26,7 @@ export interface ImageAnalysisTable {
 export interface AnalysisMetadataTable {
   id: ColumnType<number, never, never>;
   image_analysis_id: number;
-  runtime: 'tensorflow' | 'onnx';
+  runtime: 'tensorflow' | 'onnx' | 'onnx-web';
   model_name: string;
   model_version: string | null;
   processing_time_ms: number;

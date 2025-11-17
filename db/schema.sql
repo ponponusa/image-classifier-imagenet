@@ -23,7 +23,7 @@ CREATE INDEX IF NOT EXISTS idx_confidence ON image_analysis(confidence);
 CREATE TABLE IF NOT EXISTS analysis_metadata (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   image_analysis_id INTEGER NOT NULL,
-  runtime TEXT NOT NULL CHECK(runtime IN ('tensorflow', 'onnx')),
+  runtime TEXT NOT NULL CHECK(runtime IN ('tensorflow', 'onnx', 'onnx-web')),
   model_name TEXT NOT NULL,
   model_version TEXT,
   processing_time_ms INTEGER NOT NULL,

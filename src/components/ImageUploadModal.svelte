@@ -1,19 +1,25 @@
 <script lang="ts">
   import { createEventDispatcher, onMount } from 'svelte';
   import { imageUpdateStore } from '../lib/stores/images';
+  import { analyzeImageOnClient, type ClientAnalyzerType } from '../lib/client-analyzer';
 
   export let show = false;
 
   const dispatch = createEventDispatcher();
 
   type Mode = 'assignment' | 'extended';
+  type ExecutionMode = 'client' | 'server';
+
   let mode: Mode = 'assignment';
+  let executionMode: ExecutionMode = 'client'; // デフォルトはクライアント実行
   let selectedFile: File | null = null;
+  let previewUrl: string | null = null; // 画像プレビューURL
   let dragActive = false;
   let uploading = false;
   let analyzing = false;
   let error = '';
   let uploadProgress = 0;
+  let analysisStage = '';
   let selectedAnalyzer:
     | 'mock'
     | 'mobilenet'
@@ -21,7 +27,7 @@
     | 'inception-v3'
     | 'squeezenet-onnx'
     | 'mobilenet-v2-onnx'
-    | 'resnet50-onnx' = 'mobilenet';
+    | 'resnet50-onnx' = 'squeezenet-onnx'; // クライアント対応モデルをデフォルトに
   let analyzers: any[] = [];
   let analysisResult: {
     id: number;
@@ -37,6 +43,21 @@
       memoryUsage: string | null;
     };
   } | null = null;
+
+  // クライアント対応アナライザー
+  const clientAnalyzerTypes: ClientAnalyzerType[] = [
+    'squeezenet-onnx',
+    'mobilenet-v2-onnx',
+    'resnet50-onnx',
+  ];
+
+  // 実行環境に応じてアナライザーをフィルタ
+  $: filteredAnalyzers =
+    mode === 'extended'
+      ? executionMode === 'client'
+        ? analyzers.filter((a) => clientAnalyzerTypes.includes(a.type))
+        : analyzers
+      : [];
 
   onMount(() => {
     // アナライザー一覧を取得
@@ -68,9 +89,7 @@
   function handleFileSelect(event: Event) {
     const target = event.target as HTMLInputElement;
     if (target.files && target.files[0]) {
-      selectedFile = target.files[0];
-      error = '';
-      analysisResult = null;
+      setSelectedFile(target.files[0]);
     }
   }
 
@@ -78,9 +97,31 @@
     event.preventDefault();
     dragActive = false;
     if (event.dataTransfer?.files && event.dataTransfer.files[0]) {
-      selectedFile = event.dataTransfer.files[0];
-      error = '';
-      analysisResult = null;
+      setSelectedFile(event.dataTransfer.files[0]);
+    }
+  }
+
+  function setSelectedFile(file: File) {
+    // 既存のプレビューURLを解放
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    selectedFile = file;
+    previewUrl = URL.createObjectURL(file);
+    error = '';
+    analysisResult = null;
+  }
+
+  function clearSelectedFile() {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    selectedFile = null;
+    previewUrl = null;
+    // ファイル入力をリセット
+    const fileInput = document.getElementById('file-input') as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = '';
     }
   }
 
@@ -103,6 +144,7 @@
     analyzing = false;
     error = '';
     uploadProgress = 0;
+    analysisStage = '';
     analysisResult = null;
 
     try {
@@ -135,8 +177,66 @@
           predicted_class: `class_${assignmentData.estimated_data.class}`,
           confidence: assignmentData.estimated_data.confidence,
         };
+      } else if (executionMode === 'client') {
+        // クライアント実行モード
+        if (!selectedFile) {
+          throw new Error('ファイルを選択してください');
+        }
+
+        // クライアント対応アナライザーかチェック
+        if (!clientAnalyzerTypes.includes(selectedAnalyzer as ClientAnalyzerType)) {
+          throw new Error('選択されたモデルはクライアント実行に対応していません');
+        }
+
+        uploading = false;
+        analyzing = true;
+
+        // クライアント側で分析実行
+        const result = await analyzeImageOnClient(
+          selectedFile,
+          selectedAnalyzer as ClientAnalyzerType,
+          (progress) => {
+            uploadProgress = progress.progress;
+            analysisStage = progress.message;
+          }
+        );
+
+        // サーバーにアップロード（分析結果付き）
+        analysisStage = '結果を保存しています...';
+        const formData = new FormData();
+        formData.append('image', selectedFile);
+        formData.append('predicted_class', result.predictedClass);
+        formData.append('confidence', result.confidence.toString());
+        formData.append('analyzer', selectedAnalyzer);
+
+        const uploadResponse = await fetch('/api/upload?client=true', {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!uploadResponse.ok) {
+          throw new Error('結果の保存に失敗しました');
+        }
+
+        const data = await uploadResponse.json();
+
+        // 結果を表示
+        analysisResult = {
+          id: data.id,
+          predicted_class: result.predictedClass,
+          confidence: result.confidence,
+          analyzer: {
+            type: selectedAnalyzer,
+            runtime: 'ONNX Runtime Web',
+            model: selectedAnalyzer === 'squeezenet-onnx' ? 'SqueezeNet' : 'MobileNetV2',
+          },
+          performance: {
+            processingTime: `${result.processingTime.toFixed(0)}ms`,
+            memoryUsage: null, // クライアント実行ではサーバーメモリ使用なし
+          },
+        };
       } else {
-        // 拡張モード: 既存のフロー
+        // サーバー実行モード（既存のフロー）
         // アップロード進捗をシミュレート
         const progressInterval = setInterval(() => {
           uploadProgress += 10;
@@ -194,16 +294,22 @@
       uploading = false;
       analyzing = false;
       uploadProgress = 0;
+      analysisStage = '';
     }
   }
 
   function close() {
     show = false;
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
     selectedFile = null;
+    previewUrl = null;
     error = '';
     uploading = false;
     analyzing = false;
     uploadProgress = 0;
+    analysisStage = '';
     analysisResult = null;
     // モード情報をクリア
     imageUpdateStore.clearMode();
@@ -249,7 +355,7 @@
         </button>
       </div>
 
-      <div class="modal-body">
+      <div class="modal-body" class:two-column={mode === 'extended'}>
         {#if error}
           <div class="alert alert-error">{error}</div>
         {/if}
@@ -319,9 +425,16 @@
             {:else if analyzing}
               <div class="progress-header">
                 <i class="fas fa-brain spinning"></i>
-                <p>画像を分析中...</p>
+                <p>{analysisStage || '画像を分析中...'}</p>
               </div>
-              <div class="spinner"></div>
+              {#if executionMode === 'client' && uploadProgress > 0}
+                <div class="progress-bar">
+                  <div class="progress-fill" style="width: {uploadProgress}%"></div>
+                </div>
+                <p class="progress-text">{uploadProgress}%</p>
+              {:else}
+                <div class="spinner"></div>
+              {/if}
             {/if}
           </div>
         {:else}
@@ -329,36 +442,91 @@
           <div
             class="dropzone"
             class:active={dragActive}
+            class:has-preview={!!previewUrl}
             on:drop={handleDrop}
             on:dragover={handleDragOver}
             on:dragleave={handleDragLeave}
             role="button"
             tabindex="0"
           >
-            <input type="file" id="file-input" accept="image/*" on:change={handleFileSelect} />
-            <label for="file-input">
-              <i class="fas fa-cloud-upload-alt"></i>
-              <p>ファイルをドラッグ＆ドロップ</p>
-              <p class="or">または</p>
-              <span class="btn-select">ファイルを選択</span>
-            </label>
+            {#if previewUrl}
+              <!-- プレビュー表示 -->
+              <div class="preview-container">
+                <img src={previewUrl} alt="プレビュー" class="preview-image" />
+                <button
+                  type="button"
+                  class="preview-close"
+                  on:click|stopPropagation={clearSelectedFile}
+                  title="画像を削除"
+                >
+                  <i class="fas fa-times"></i>
+                </button>
+                <div class="preview-info">
+                  <i class="fas fa-file-image"></i>
+                  <span class="preview-filename">{selectedFile?.name}</span>
+                  <span class="preview-size">
+                    ({selectedFile ? (selectedFile.size / 1024).toFixed(2) : 0} KB)
+                  </span>
+                </div>
+              </div>
+            {:else}
+              <!-- ドラッグ＆ドロップエリア -->
+              <input type="file" id="file-input" accept="image/*" on:change={handleFileSelect} />
+              <label for="file-input">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <p>ファイルをドラッグ＆ドロップ</p>
+                <p class="or">または</p>
+                <span class="btn-select">ファイルを選択</span>
+              </label>
+            {/if}
           </div>
-
-          {#if selectedFile}
-            <div class="selected-file">
-              <i class="fas fa-file-image"></i>
-              <span>{selectedFile.name}</span>
-              <span class="file-size">
-                ({(selectedFile.size / 1024).toFixed(2)} KB)
-              </span>
-            </div>
-          {/if}
 
           <!-- モード説明 -->
           {#if mode === 'assignment'}
             <div class="mode-description">
               <i class="fas fa-info-circle"></i>
               <p>課題モードでは、MobileNetモデルを使用して画像を分析します。</p>
+            </div>
+          {/if}
+
+          <!-- 実行モード選択（拡張モードのみ） -->
+          {#if mode === 'extended'}
+            <div class="execution-mode-toggle">
+              <div class="toggle-label">
+                <i class="fas fa-server"></i>
+                実行環境
+              </div>
+              <div class="toggle-buttons">
+                <button
+                  type="button"
+                  class="toggle-btn"
+                  class:active={executionMode === 'client'}
+                  on:click={() => (executionMode = 'client')}
+                >
+                  <i class="fas fa-laptop"></i>
+                  クライアント
+                  <span class="toggle-hint">（ブラウザ）</span>
+                </button>
+                <button
+                  type="button"
+                  class="toggle-btn"
+                  class:active={executionMode === 'server'}
+                  on:click={() => (executionMode = 'server')}
+                >
+                  <i class="fas fa-cloud"></i>
+                  サーバー
+                  <span class="toggle-hint">（Render）</span>
+                </button>
+              </div>
+              <p class="execution-mode-description">
+                {#if executionMode === 'client'}
+                  <i class="fas fa-info-circle"></i>
+                  ブラウザでモデルを実行します。サーバーのメモリを消費せず、初回はモデルのダウンロードに時間がかかります。
+                {:else}
+                  <i class="fas fa-info-circle"></i>
+                  サーバーでモデルを実行します。安定した速度ですが、サーバーメモリを消費します。
+                {/if}
+              </p>
             </div>
           {/if}
 
@@ -369,44 +537,66 @@
                 <i class="fas fa-brain"></i>
                 分析モデル
               </label>
-              <select id="analyzer" bind:value={selectedAnalyzer}>
-                {#if analyzers.length > 0}
-                  <optgroup label="TensorFlow">
-                    {#each analyzers.filter((a) => a.runtime === 'tensorflow') as analyzer}
-                      <option value={analyzer.type}>
-                        {analyzer.name} - {analyzer.performance === 'fast'
-                          ? '⚡高速'
-                          : analyzer.performance === 'medium'
-                            ? '⚖️中速'
-                            : '🐢低速'} / {analyzer.accuracy === 'high'
-                          ? '🎯高精度'
-                          : analyzer.accuracy === 'medium'
-                            ? '🎯中精度'
-                            : '🎯低精度'}
-                      </option>
-                    {/each}
-                  </optgroup>
-                  <optgroup label="ONNX Runtime">
-                    {#each analyzers.filter((a) => a.runtime === 'onnx') as analyzer}
-                      <option value={analyzer.type}>
-                        {analyzer.name} - {analyzer.performance === 'fast'
-                          ? '⚡高速'
-                          : analyzer.performance === 'medium'
-                            ? '⚖️中速'
-                            : '🐢低速'} / {analyzer.accuracy === 'high'
-                          ? '🎯高精度'
-                          : analyzer.accuracy === 'medium'
-                            ? '🎯中精度'
-                            : '🎯低精度'}
-                      </option>
-                    {/each}
-                  </optgroup>
+              <select id="analyzer" bind:value={selectedAnalyzer} disabled={analyzers.length === 0}>
+                {#if filteredAnalyzers.length > 0}
+                  {#if executionMode === 'client'}
+                    <!-- クライアント対応モデルのみ表示 -->
+                    <optgroup label="ONNX Runtime Web（クライアント実行）">
+                      {#each filteredAnalyzers as analyzer (analyzer.type)}
+                        <option value={analyzer.type}>
+                          {analyzer.name} - {analyzer.performance === 'fast'
+                            ? '⚡高速'
+                            : analyzer.performance === 'medium'
+                              ? '⚖️中速'
+                              : '🐢低速'} / {analyzer.accuracy === 'high'
+                            ? '🎯高精度'
+                            : analyzer.accuracy === 'medium'
+                              ? '🎯中精度'
+                              : '🎯低精度'}
+                        </option>
+                      {/each}
+                    </optgroup>
+                  {:else}
+                    <!-- サーバー実行: 全モデル表示 -->
+                    <optgroup label="TensorFlow（サーバー実行）">
+                      {#each filteredAnalyzers.filter((a) => a.runtime === 'tensorflow') as analyzer (analyzer.type)}
+                        <option value={analyzer.type}>
+                          {analyzer.name} - {analyzer.performance === 'fast'
+                            ? '⚡高速'
+                            : analyzer.performance === 'medium'
+                              ? '⚖️中速'
+                              : '🐢低速'} / {analyzer.accuracy === 'high'
+                            ? '🎯高精度'
+                            : analyzer.accuracy === 'medium'
+                              ? '🎯中精度'
+                              : '🎯低精度'}
+                        </option>
+                      {/each}
+                    </optgroup>
+                    <optgroup label="ONNX Runtime（サーバー実行）">
+                      {#each filteredAnalyzers.filter((a) => a.runtime === 'onnx') as analyzer (analyzer.type)}
+                        <option value={analyzer.type}>
+                          {analyzer.name} - {analyzer.performance === 'fast'
+                            ? '⚡高速'
+                            : analyzer.performance === 'medium'
+                              ? '⚖️中速'
+                              : '🐢低速'} / {analyzer.accuracy === 'high'
+                            ? '🎯高精度'
+                            : analyzer.accuracy === 'medium'
+                              ? '🎯中精度'
+                              : '🎯低精度'}
+                        </option>
+                      {/each}
+                    </optgroup>
+                  {/if}
                 {:else}
-                  <option value="mobilenet">MobileNet V3（読み込み中...）</option>
+                  <option value="squeezenet-onnx">読み込み中...</option>
                 {/if}
               </select>
-              {#if analyzers.length > 0}
-                {@const currentAnalyzer = analyzers.find((a) => a.type === selectedAnalyzer)}
+              {#if filteredAnalyzers.length > 0}
+                {@const currentAnalyzer = filteredAnalyzers.find(
+                  (a) => a.type === selectedAnalyzer
+                )}
                 {#if currentAnalyzer}
                   <p class="analyzer-description">
                     <i class="fas fa-info-circle"></i>
@@ -461,9 +651,19 @@
     background: white;
     border-radius: 12px;
     width: 100%;
-    max-width: 500px;
+    max-width: 900px; /* スマホ以外では横長に */
+    max-height: 90vh;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* スマホでは縦長レイアウト */
+  @media (max-width: 768px) {
+    .modal {
+      max-width: 500px;
+    }
   }
 
   .modal-header {
@@ -577,7 +777,80 @@
 
   .modal-body {
     padding: 1.5rem;
-    min-height: 250px;
+    flex: 1;
+    overflow-y: auto;
+    display: grid;
+    column-gap: 1.5rem;
+    row-gap: 0;
+    /* デフォルトは1列（課題モード用） */
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  /* 課題モード時のコンテンツ幅制限 */
+  .modal-body:not(.two-column) > * {
+    max-width: 600px;
+    width: 100%;
+  }
+
+  /* タブレット以上で拡張モード時は2列レイアウト */
+  @media (min-width: 769px) {
+    .modal-body.two-column {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      align-items: start;
+      justify-items: stretch;
+    }
+
+    .modal-body.two-column > * {
+      max-width: none;
+      width: auto;
+    }
+
+    /* ドロップゾーンは左側の2行分を占有 */
+    .modal-body.two-column .dropzone {
+      grid-column: 1;
+      grid-row: span 2;
+    }
+
+    /* モード説明は左側 */
+    .modal-body.two-column .mode-description {
+      grid-column: 1;
+      grid-row: auto;
+    }
+
+    /* 実行モード選択は右側1行目 */
+    .modal-body.two-column .execution-mode-toggle {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    /* モデル選択は右側2行目 */
+    .modal-body.two-column .analyzer-select {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    /* プログレス表示と結果表示は全幅 */
+    .modal-body.two-column .progress-container,
+    .modal-body.two-column .result-container {
+      grid-column: span 2;
+      grid-row: auto;
+    }
+
+    /* エラー表示も全幅 */
+    .modal-body.two-column .alert {
+      grid-column: span 2;
+      grid-row: auto;
+    }
+  }
+
+  /* スマホでは縦並びレイアウト */
+  @media (max-width: 768px) {
+    .modal-body {
+      grid-template-columns: 1fr;
+      row-gap: 1rem;
+    }
   }
 
   .alert {
@@ -722,12 +995,22 @@
   }
 
   .dropzone {
-    border: 2px dashed #ccc;
+    border: 2px dashed #d0d0d0;
     border-radius: 8px;
     padding: 2rem;
     text-align: center;
-    transition: all 0.2s;
     cursor: pointer;
+    transition: all 0.2s;
+    background: #fafafa;
+    width: 100%;
+    min-height: 350px;
+    max-height: 450px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    overflow: hidden;
   }
 
   .dropzone:hover,
@@ -775,28 +1058,95 @@
     background: #1565c0;
   }
 
-  .selected-file {
+  /* プレビューコンテナ */
+  .dropzone.has-preview {
+    padding: 0;
+    border-style: solid;
+    border-color: #1976d2;
+  }
+
+  .preview-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 350px;
+    max-height: 450px;
+  }
+
+  .preview-image {
+    width: 100%;
+    height: 100%;
+    max-height: 300px;
+    object-fit: contain;
+    display: block;
+    border-radius: 6px 6px 0 0;
+    flex: 1;
+  }
+
+  .preview-close {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    cursor: pointer;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 1rem;
+    justify-content: center;
+    transition: all 0.2s;
+    z-index: 10;
+  }
+
+  .preview-close:hover {
+    background: rgba(0, 0, 0, 0.9);
+    transform: scale(1.1);
+  }
+
+  .preview-close i {
+    font-size: 1rem;
+    color: white;
+    margin: 0;
+  }
+
+  .preview-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
     background: #f5f5f5;
-    border-radius: 6px;
-    margin-top: 1rem;
-  }
-
-  .selected-file i {
-    font-size: 1.5rem;
-    color: #1976d2;
-  }
-
-  .file-size {
-    color: #666;
+    border-radius: 0 0 6px 6px;
     font-size: 0.875rem;
   }
 
+  .preview-info i {
+    color: #1976d2;
+    font-size: 1rem;
+    margin: 0;
+  }
+
+  .preview-filename {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #333;
+  }
+
+  .preview-size {
+    color: #666;
+    flex-shrink: 0;
+  }
+
+  /* 使われなくなったスタイルを削除 */
+  /* .selected-file は使用していないので削除 */
+
   .analyzer-select {
-    margin-top: 1.5rem;
     padding: 1rem;
     background: #f8f9fa;
     border-radius: 8px;
@@ -915,5 +1265,91 @@
   .analyzer-select option {
     padding: 0.5rem;
     font-size: 0.875rem;
+  }
+
+  /* 実行モードトグル */
+  .execution-mode-toggle {
+    margin-bottom: 0;
+  }
+
+  .toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+    color: #333;
+    font-size: 0.9rem;
+  }
+
+  .toggle-label i {
+    color: #1976d2;
+  }
+
+  .toggle-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .toggle-btn {
+    padding: 1rem;
+    border: 2px solid #d0d0d0;
+    border-radius: 8px;
+    background: white;
+    color: #666;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .toggle-btn i {
+    font-size: 1.5rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .toggle-btn.active {
+    border-color: #1976d2;
+    background: #e3f2fd;
+    color: #1976d2;
+    font-weight: 600;
+  }
+
+  .toggle-btn:hover:not(.active) {
+    border-color: #1976d2;
+    background: #f5f5f5;
+  }
+
+  .toggle-hint {
+    font-size: 0.75rem;
+    color: #999;
+    font-weight: normal;
+  }
+
+  .toggle-btn.active .toggle-hint {
+    color: #1976d2;
+  }
+
+  .execution-mode-description {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    background: #f5f5f5;
+    border-left: 3px solid #1976d2;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    color: #555;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    line-height: 1.5;
+  }
+
+  .execution-mode-description i {
+    color: #1976d2;
+    margin-top: 0.2rem;
   }
 </style>

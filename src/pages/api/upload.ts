@@ -23,6 +23,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     const formData = await request.formData();
     const image = formData.get('image') as File;
     const analyzerType = (url.searchParams.get('analyzer') || 'mobilenet') as AnalyzerType;
+    const isClientExecution = url.searchParams.get('client') === 'true';
 
     if (!image) {
       return new Response(JSON.stringify({ error: 'ファイルが指定されていません' }), {
@@ -48,17 +49,45 @@ export const POST: APIRoute = async ({ request, url }) => {
     const buffer = Buffer.from(arrayBuffer);
     await writeFile(fullPath, buffer);
 
-    // 画像を分析（ワーカースレッドでC++メモリを確実に解放）
-    const startTime = Date.now();
-    const memBefore = process.memoryUsage().heapUsed;
+    let predictedClass: string;
+    let confidence: number;
+    let runtime: 'tensorflow' | 'onnx' | 'onnx-web';
+    let modelName: string;
+    let modelVersion: string | null;
+    let processingTime: number;
+    let memoryUsage: number | null = null;
 
-    console.log(`[Worker] Starting analysis with ${analyzerType}`);
-    const analysis = await analyzeWithWorker(fullPath, analyzerType);
-    console.log(`[Worker] Analysis completed: ${analysis.predictedClass}`);
+    if (isClientExecution) {
+      // クライアント実行: フォームデータから分析結果を取得
+      predictedClass = formData.get('predicted_class') as string;
+      confidence = parseFloat(formData.get('confidence') as string);
+      runtime = 'onnx-web';
+      modelName = analyzerType === 'squeezenet-onnx' ? 'SqueezeNet' : 'MobileNetV2';
+      modelVersion = '1.0';
+      processingTime = 0; // クライアント側で測定済み
+      memoryUsage = null; // サーバーメモリ使用なし
 
-    const processingTime = Date.now() - startTime;
-    const memAfter = process.memoryUsage().heapUsed;
-    const memoryUsage = (memAfter - memBefore) / 1024 / 1024; // MB
+      console.log(`[Client] Result received: ${predictedClass} (${confidence})`);
+    } else {
+      // サーバー実行: ワーカースレッドで画像を分析
+      const startTime = Date.now();
+      const memBefore = process.memoryUsage().heapUsed;
+
+      console.log(`[Worker] Starting analysis with ${analyzerType}`);
+      const analysis = await analyzeWithWorker(fullPath, analyzerType);
+      console.log(`[Worker] Analysis completed: ${analysis.predictedClass}`);
+
+      processingTime = Date.now() - startTime;
+      const memAfter = process.memoryUsage().heapUsed;
+      const memDiff = (memAfter - memBefore) / 1024 / 1024; // MB
+
+      predictedClass = analysis.predictedClass;
+      confidence = analysis.confidence;
+      runtime = analysis.runtime;
+      modelName = analysis.modelName;
+      modelVersion = analysis.modelVersion;
+      memoryUsage = memDiff > 0 ? memDiff : null;
+    }
 
     // データベースに保存
     const repository = await getRepository();
@@ -66,18 +95,18 @@ export const POST: APIRoute = async ({ request, url }) => {
       image_path: filePath,
       file_name: originalName,
       file_size: image.size,
-      predicted_class: analysis.predictedClass,
-      confidence: analysis.confidence,
+      predicted_class: predictedClass,
+      confidence: confidence,
     });
 
     // メタデータを保存
     await repository.insertMetadata({
       image_analysis_id: id,
-      runtime: analysis.runtime,
-      model_name: analysis.modelName,
-      model_version: analysis.modelVersion,
+      runtime: runtime,
+      model_name: modelName,
+      model_version: modelVersion,
       processing_time_ms: processingTime,
-      memory_usage_mb: memoryUsage > 0 ? memoryUsage : null,
+      memory_usage_mb: memoryUsage,
     });
 
     return new Response(
@@ -86,12 +115,12 @@ export const POST: APIRoute = async ({ request, url }) => {
         message: '画像の登録が完了しました',
         analyzer: {
           type: analyzerType,
-          runtime: analysis.runtime,
-          model: analysis.modelName,
+          runtime: runtime,
+          model: modelName,
         },
         performance: {
-          processingTime: `${processingTime}ms`,
-          memoryUsage: memoryUsage > 0 ? `${memoryUsage.toFixed(2)}MB` : null,
+          processingTime: processingTime > 0 ? `${processingTime}ms` : 'N/A (Client)',
+          memoryUsage: memoryUsage ? `${memoryUsage.toFixed(2)}MB` : null,
         },
       }),
       {

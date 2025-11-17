@@ -15,4 +15,10 @@ export default defineConfig({
   },
   // Render.comドメインでの利用を許可
   site: process.env.RENDER ? 'https://image-classifier-imagenet.onrender.com' : 'http://localhost:4321',
+  vite: {
+    optimizeDeps: {
+      exclude: ['onnxruntime-web'],
+    },
+    assetsInclude: ['**/*.wasm', '**/*.mjs'],
+  },
 });
