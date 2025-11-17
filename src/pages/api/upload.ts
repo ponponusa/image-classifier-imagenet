@@ -62,12 +62,30 @@ export const POST: APIRoute = async ({ request, url }) => {
       predictedClass = formData.get('predicted_class') as string;
       confidence = parseFloat(formData.get('confidence') as string);
       runtime = 'onnx-web';
-      modelName = analyzerType === 'squeezenet-onnx' ? 'SqueezeNet' : 'MobileNetV2';
-      modelVersion = '1.0';
+
+      // analyzerTypeに基づいてモデル名を設定
+      switch (analyzerType) {
+        case 'squeezenet-onnx':
+          modelName = 'SqueezeNet';
+          modelVersion = '1.1';
+          break;
+        case 'mobilenet-v2-onnx':
+          modelName = 'MobileNetV2';
+          modelVersion = '1.2';
+          break;
+        case 'resnet50-onnx':
+          modelName = 'ResNet-50';
+          modelVersion = '2.0';
+          break;
+        default:
+          modelName = 'Unknown';
+          modelVersion = null;
+      }
+
       processingTime = 0; // クライアント側で測定済み
       memoryUsage = null; // サーバーメモリ使用なし
 
-      console.log(`[Client] Result received: ${predictedClass} (${confidence})`);
+      console.log(`[Client] Result received: ${predictedClass} (${confidence}) [${analyzerType}]`);
     } else {
       // サーバー実行: ワーカースレッドで画像を分析
       const startTime = Date.now();

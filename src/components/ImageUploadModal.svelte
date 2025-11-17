@@ -207,9 +207,8 @@
         formData.append('image', selectedFile);
         formData.append('predicted_class', result.predictedClass);
         formData.append('confidence', result.confidence.toString());
-        formData.append('analyzer', selectedAnalyzer);
 
-        const uploadResponse = await fetch('/api/upload?client=true', {
+        const uploadResponse = await fetch(`/api/upload?client=true&analyzer=${selectedAnalyzer}`, {
           method: 'POST',
           body: formData,
         });
@@ -220,16 +219,12 @@
 
         const data = await uploadResponse.json();
 
-        // 結果を表示
+        // 結果を表示（サーバーから返されたモデル情報を使用）
         analysisResult = {
           id: data.id,
           predicted_class: result.predictedClass,
           confidence: result.confidence,
-          analyzer: {
-            type: selectedAnalyzer,
-            runtime: 'ONNX Runtime Web',
-            model: selectedAnalyzer === 'squeezenet-onnx' ? 'SqueezeNet' : 'MobileNetV2',
-          },
+          analyzer: data.analyzer,
           performance: {
             processingTime: `${result.processingTime.toFixed(0)}ms`,
             memoryUsage: null, // クライアント実行ではサーバーメモリ使用なし
