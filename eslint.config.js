@@ -47,6 +47,14 @@ export default [
     },
   },
   {
-    ignores: ['dist/', '.astro/', 'node_modules/', 'db/*.db', 'pnpm-lock.yaml', '**/*.astro'],
+    ignores: [
+      'dist/',
+      '.astro/',
+      'node_modules/',
+      'db/*.db',
+      'pnpm-lock.yaml',
+      '**/*.astro',
+      'src/lib/onnx-wasm/',
+    ],
   },
 ];
