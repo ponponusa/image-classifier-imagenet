@@ -27,8 +27,7 @@
         </button>
       {/if}
       <a href="/" class="logo-link">
-        <img src="/images/logo.png" alt="Logo" class="logo" />
-        <span class="title">Assignment</span>
+        <span class="title">Image Classifier</span>
         {#if isDev}
           <span class="dev-badge">DEV</span>
         {/if}
@@ -106,11 +105,6 @@
     opacity: 0.8;
   }
 
-  .logo {
-    height: 25px;
-    width: auto;
-  }
-
   .title {
     font-size: 1.25rem;
     font-weight: 600;
@@ -181,10 +175,6 @@
   @media (max-width: 768px) {
     .header-container {
       padding: 0 1rem;
-    }
-
-    .logo {
-      height: 32px;
     }
 
     .title {

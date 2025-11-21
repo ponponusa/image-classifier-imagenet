@@ -3,8 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: image-classifier-imagenet-dev:latest
-    container_name: image-classifier-imagenet-dev
+    image: image-classifier-dev:latest
+    container_name: image-classifier-dev
     ports:
       - '4321:4321'
     volumes:

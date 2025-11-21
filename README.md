@@ -32,22 +32,19 @@ TensorFlow.js と ONNX Runtime を使用した高性能画像分類アプリケ�
 
 ## このリポジトリについて
 
-> これは、[会社名削除]の技術課題「画像分析アプリケーションの開発」に対する解答コードです。
-> 本リポジトリでは、以下の技術スタックとアーキテクチャを採用しています。
+本リポジトリでは、TensorFlow.js と ONNX Runtime を組み合わせた画像分類アプリケーションを提供しています。
 
-### 課題の仕様を受けてからの技術選定にについて
+### 技術選定について
 
-> 前提として、課題の実装には積極的に生成AIエージェントを活用し、コードの品質向上と効率化を図っています。
+実装には積極的に生成AIエージェントを活用し、コードの品質向上と効率化を図っています。
 
-まず、課題における言語指定が、Python, Java, JavaScript, PHPのいずれかであったため、以前に記事を見かけて興味を持っていたTesnorFlow.jsを用いたNode.jsアプリケーションを選択しました。
-
-また、実装中にTesnorFlow.jsで利用可能なフォーマットされたモデルの提供が昨年から急激に減っていた事に気付いたため、活動が活発なONNX Runtimeも組み合わせることで、より多様なモデルを扱えるように拡張しています。
+TensorFlow.js を用いたNode.jsアプリケーションを選択し、さらにONNX Runtimeも組み合わせることで、より多様なモデルを扱えるように拡張しています。
 
 データベースには軽量でセットアップが容易なSQLiteを採用し、CLIとREST APIの両方を提供することで、様々な利用シーンに対応できるよう設計しました。
 
-Web UIには直近の個人開発でも使用しているAstro + Svelteを採用し、モダンで高速なフロントエンドを実現しています。
+Web UIにはAstro + Svelteを採用し、モダンで高速なフロントエンドを実現しています。
 
-その関係もあり、TypeScriptの利用が可能（JavaScriptの範疇か）か確認させていただき了承を得られましたので、TypeScriptを全体の言語として採用し、型安全性と開発効率の向上を図っています。
+TypeScriptを全体の言語として採用し、型安全性と開発効率の向上を図っています。
 
 ### 実装するにあたっての工夫や考慮点
 
@@ -117,7 +114,6 @@ AIによるコーディングで懸念されがちな動くだけのコードで
 
 **本番環境として公開されています：**
 
-- **デモURL**: <https://[デモURL削除]>
 - **デプロイ方法**: [Render.com デプロイガイド](docs/render-deployment.md)
 - **Basic認証**: 環境変数で簡単に有効化可能（詳細はデプロイガイド参照）
 
@@ -168,8 +164,8 @@ docker compose exec app pnpm test
 | -------------------- | ---------------------- | ---------------------------------- |
 | **Dockerファイル**   | `Dockerfile`           | `Dockerfile.prod`                  |
 | **Composeファイル**  | `docker-compose.yml`   | `docker-compose.prod.yml`          |
-| **イメージ名**       | `image-classifier-imagenet-dev` | `image-classifier-imagenet-prod`            |
-| **コンテナ名**       | `image-classifier-imagenet-dev` | `image-classifier-imagenet-prod`            |
+| **イメージ名**       | `image-classifier-dev` | `image-classifier-prod`            |
+| **コンテナ名**       | `image-classifier-dev` | `image-classifier-prod`            |
 | **イメージサイズ**   | 約5.2GB                | 約5.2GB                            |
 | **最適化**           | ビルドツール保持       | ビルドツール削除・キャッシュクリア |
 | **ホットリロード**   | ✅ 対応（開発モード）  | ❌ 非対応（プレビューモード）      |
@@ -261,7 +257,7 @@ docker compose -f docker-compose.prod.yml down -v
 docker compose -f docker-compose.prod.yml ps
 
 # イメージサイズを確認
-docker images image-classifier-imagenet
+docker images image-classifier
 ```
 
 #### Docker環境の利点

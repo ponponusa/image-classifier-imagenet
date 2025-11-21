@@ -89,12 +89,12 @@ cleanup_env() {
   
   if [ "$env" = "dev" ]; then
     compose_file="docker-compose.yml"
-    container_name="image-classifier-imagenet-dev"
-    image_name="image-classifier-imagenet-dev"
+    container_name="image-classifier-dev"
+    image_name="image-classifier-dev"
   else
     compose_file="docker-compose.prod.yml"
-    container_name="image-classifier-imagenet-prod"
-    image_name="image-classifier-imagenet-prod"
+    container_name="image-classifier-prod"
+    image_name="image-classifier-prod"
   fi
   
   echo "🧹 ${env} 環境をクリーンアップ中..."
@@ -148,8 +148,8 @@ echo ""
 echo "📊 残りのDockerリソース:"
 echo ""
 echo "コンテナ:"
-docker ps -a --filter "name=image-classifier-imagenet" --format "table {{.Names}}\t{{.Status}}\t{{.Image}}" || echo "  なし"
+docker ps -a --filter "name=image-classifier" --format "table {{.Names}}\t{{.Status}}\t{{.Image}}" || echo "  なし"
 echo ""
 echo "イメージ:"
-docker images --filter "reference=image-classifier-imagenet-*" --format "table {{.Repository}}\t{{.Tag}}\t{{.Size}}" || echo "  なし"
+docker images --filter "reference=image-classifier-*" --format "table {{.Repository}}\t{{.Tag}}\t{{.Size}}" || echo "  なし"
 echo ""

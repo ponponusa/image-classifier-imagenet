@@ -103,7 +103,6 @@ db/main.db
 db/analysis.db
 *.sqlite
 *.sqlite3
-image-classifier.db
 
 # Uploaded images
 public/uploads/
